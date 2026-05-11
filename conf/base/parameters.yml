@@ -1,0 +1,26 @@
+columns_to_drop:
+  - Student_ID
+  - First_Name
+  - Last_Name
+  - Email
+
+numerical_cols_impute:
+  - Assignments_Avg
+  - Attendance (%)
+
+categorical_cols_impute:
+  - Parent_Education_Level
+
+numerical_cols_scale:
+  - Midterm_Score
+  - Final_Score
+  - Assignments_Avg
+  - Quizzes_Avg
+  - Projects_Score
+  - Total_Score
+  - Attendance (%)
+  - Study_Hours_per_Week
+  - Sleep_Hours_per_Night
+  - Stress_Level (1-10)
+  - score_gap
+  - study_efficiency

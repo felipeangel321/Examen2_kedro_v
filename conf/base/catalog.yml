@@ -2,3 +2,56 @@
 #
 # Documentation for this file format can be found in "The Data Catalog"
 # Link: https://docs.kedro.org/en/stable/catalog-data/introduction/#data-catalog
+# conf/base/catalog.yml
+
+# ─────────────────────────────────────────────
+# CAPA 01_raw — archivos originales sin tocar
+# ─────────────────────────────────────────────
+
+# CSV principal de rendimiento estudiantil
+students_performance:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/Students_Performance_Dataset.csv
+  load_args:
+    sep: ","
+    encoding: utf-8
+
+# CSV del dataset sesgado
+students_grading_biased:
+  type: pandas.CSVDataset
+  filepath: data/01_raw/Students_Grading_Dataset_Biased.csv
+  load_args:
+    sep: ","
+    encoding: utf-8
+
+# Metadata del proyecto (Excel)
+metadata:
+  type: pandas.ExcelDataset
+  filepath: data/01_raw/metadata.xlsx
+  load_args:
+    sheet_name: 0        # primera hoja; cámbialo si tiene nombre
+    header: 1            # fila 1 como cabecera (la fila 0 está vacía)
+
+# ─────────────────────────────────────────────
+# CAPA 02_intermediate — datos limpios
+# ─────────────────────────────────────────────
+
+students_performance_clean:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/students_performance_clean.csv
+
+students_grading_biased_clean:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/students_grading_biased_clean.csv
+
+# ─────────────────────────────────────────────
+# CAPA 03_primary — datos transformados
+# ─────────────────────────────────────────────
+
+students_performance_transformed:
+  type: pandas.CSVDataset
+  filepath: data/03_primary/students_performance_transformed.csv
+
+students_grading_biased_transformed:
+  type: pandas.CSVDataset
+  filepath: data/03_primary/students_grading_biased_transformed.csv
