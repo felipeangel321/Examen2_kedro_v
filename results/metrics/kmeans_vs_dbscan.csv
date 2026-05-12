@@ -1,0 +1,3 @@
+Algoritmo,N° Clusters,Puntos Ruido,Silhouette Score,Requiere k,Detecta outliers,Forma clusters
+KMeans,2,0,0.5927,Sí,No,Esférica
+DBSCAN,28,4684,0.8745,No,Sí,Arbitraria
