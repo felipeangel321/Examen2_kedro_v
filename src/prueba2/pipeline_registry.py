@@ -1,16 +1,11 @@
-"""Project pipelines."""
 from __future__ import annotations
-
-from kedro.framework.project import find_pipelines
 from kedro.pipeline import Pipeline
-
+from prueba2.pipelines.data_cleaning import create_pipeline as cleaning_pipeline
+from prueba2.pipelines.data_transformation import create_pipeline as transformation_pipeline
 
 def register_pipelines() -> dict[str, Pipeline]:
-    """Register the project's pipelines.
-
-    Returns:
-        A mapping from pipeline names to ``Pipeline`` objects.
-    """
-    pipelines = find_pipelines(raise_errors=True)
-    pipelines["__default__"] = sum(pipelines.values())
-    return pipelines
+    return {
+        "data_cleaning": cleaning_pipeline(),
+        "data_transformation": transformation_pipeline(),
+        "__default__": cleaning_pipeline() + transformation_pipeline()
+    }
