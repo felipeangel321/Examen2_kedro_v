@@ -8,7 +8,6 @@
 # CAPA 01_raw — archivos originales sin tocar
 # ─────────────────────────────────────────────
 
-# CSV principal de rendimiento estudiantil
 students_performance:
   type: pandas.CSVDataset
   filepath: data/01_raw/Students_Performance_Dataset.csv
@@ -16,7 +15,6 @@ students_performance:
     sep: ","
     encoding: utf-8
 
-# CSV del dataset sesgado
 students_grading_biased:
   type: pandas.CSVDataset
   filepath: data/01_raw/Students_Grading_Dataset_Biased.csv
@@ -24,13 +22,12 @@ students_grading_biased:
     sep: ","
     encoding: utf-8
 
-# Metadata del proyecto (Excel)
 metadata:
   type: pandas.ExcelDataset
   filepath: data/01_raw/metadata.xlsx
   load_args:
-    sheet_name: 0        # primera hoja; cámbialo si tiene nombre
-    header: 1            # fila 1 como cabecera (la fila 0 está vacía)
+    sheet_name: 0
+    header: 1
 
 # ─────────────────────────────────────────────
 # CAPA 02_intermediate — datos limpios
@@ -55,3 +52,91 @@ students_performance_transformed:
 students_grading_biased_transformed:
   type: pandas.CSVDataset
   filepath: data/03_primary/students_grading_biased_transformed.csv
+
+# ─────────────────────────────────────────────
+# CAPA 02_processed — splits train/test
+# ─────────────────────────────────────────────
+
+X_train:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_train.csv
+
+X_test:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_test.csv
+
+y_train_clf:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_train_clf.csv
+
+y_test_clf:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_test_clf.csv
+
+X_train_reg:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_train_reg.csv
+
+X_test_reg:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_test_reg.csv
+
+y_train_reg:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_train_reg.csv
+
+y_test_reg:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_test_reg.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline modeling
+# ─────────────────────────────────────────────
+
+clf_test_metrics:
+  type: pandas.CSVDataset
+  filepath: results/metrics/clf_test_metrics.csv
+
+reg_test_metrics:
+  type: pandas.CSVDataset
+  filepath: results/metrics/reg_test_metrics.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline evaluation (CV)
+# ─────────────────────────────────────────────
+
+cv_clf_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/cv_clf_results.csv
+
+cv_reg_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/cv_reg_results.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline hyperparameter_tuning
+# ─────────────────────────────────────────────
+
+hyperparameter_grid_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/hyperparameter_grid_results.csv
+
+hyperparameter_random_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/hyperparameter_random_results.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline unsupervised
+# ─────────────────────────────────────────────
+
+pca_variance_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/pca_variance_results.csv
+
+kmeans_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/kmeans_results.csv
+
+dbscan_results:
+  type: pandas.CSVDataset
+  filepath: results/metrics/dbscan_results.csv

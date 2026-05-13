@@ -1,3 +1,7 @@
+# ─────────────────────────────────────────────
+# Parámetros — pipeline data_cleaning
+# ─────────────────────────────────────────────
+
 columns_to_drop:
   - Student_ID
   - First_Name
@@ -24,3 +28,57 @@ numerical_cols_scale:
   - Stress_Level (1-10)
   - score_gap
   - study_efficiency
+
+# ─────────────────────────────────────────────
+# Parámetros — pipelines de modelado
+# ─────────────────────────────────────────────
+
+modeling:
+  random_state: 42
+  test_size: 0.2
+  cv_folds: 5
+  rs_n_iter: 40
+  pca_n_components: 15
+  kmeans_k_max: 8
+  dbscan_pca_components: 5
+
+  # Clasificadores
+  clf_logistic_regression:
+    C: 1.0
+    max_iter: 1000
+    solver: lbfgs
+
+  clf_decision_tree:
+    max_depth: 10
+    min_samples_split: 5
+    criterion: gini
+
+  clf_random_forest:
+    n_estimators: 200
+    max_depth: 15
+    min_samples_split: 5
+
+  clf_knn:
+    n_neighbors: 5
+
+  clf_svc:
+    kernel: rbf
+    C: 1.0
+
+  # Regresores
+  reg_polynomial_degree: 2
+
+  reg_decision_tree:
+    max_depth: 10
+    min_samples_split: 5
+
+  reg_random_forest:
+    n_estimators: 200
+    max_depth: 15
+
+  reg_knn:
+    n_neighbors: 5
+
+  reg_svr:
+    kernel: rbf
+    C: 1.0
