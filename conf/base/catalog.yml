@@ -53,6 +53,11 @@ students_grading_biased_transformed:
   type: pandas.CSVDataset
   filepath: data/03_primary/students_grading_biased_transformed.csv
 
+# Total_Score original antes de escalar (target de regresión)
+students_performance_raw_score:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/students_performance_raw_score.csv
+
 # ─────────────────────────────────────────────
 # CAPA 02_processed — splits train/test
 # ─────────────────────────────────────────────
