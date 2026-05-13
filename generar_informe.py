@@ -4,7 +4,7 @@ Ejecutar: python generar_informe.py
 """
 
 from docx import Document
-from docx.shared import Pt, RGBColor, Inches, Cm
+from docx.shared import Pt, RGBColor, Cm
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
@@ -72,7 +72,6 @@ def simple_table(doc, headers, rows, header_color="1F497D"):
 # ─── documento ──────────────────────────────────────────────────────────────
 
 doc = Document()
-
 for section in doc.sections:
     section.top_margin    = Cm(2.5)
     section.bottom_margin = Cm(2.5)
@@ -86,51 +85,43 @@ style.font.size = Pt(11)
 # ══════════════════════════════════════════════════════════════════════════════
 # PORTADA
 # ══════════════════════════════════════════════════════════════════════════════
-doc.add_paragraph()
-doc.add_paragraph()
-
+doc.add_paragraph(); doc.add_paragraph()
 titulo = doc.add_paragraph()
 titulo.alignment = WD_ALIGN_PARAGRAPH.CENTER
-run = titulo.add_run("Informe Técnico\nAnálisis de Rendimiento Estudiantil con Machine Learning")
-run.bold = True
-run.font.size = Pt(20)
+run = titulo.add_run("Informe Tecnico\nAnalisis de Rendimiento Estudiantil con Machine Learning")
+run.bold = True; run.font.size = Pt(20)
 run.font.color.rgb = RGBColor(0x1F, 0x49, 0x7D)
-
 doc.add_paragraph()
-sub = doc.add_paragraph()
-sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
-sub.add_run("Evaluación Parcial N°2 — SCY1101 Programación para la Ciencia de Datos\nDuocUC  |  2025").font.size = Pt(12)
-
-doc.add_paragraph()
-doc.add_paragraph()
+sub = doc.add_paragraph(); sub.alignment = WD_ALIGN_PARAGRAPH.CENTER
+sub.add_run("Evaluacion Parcial N2 - SCY1101 Programacion para la Ciencia de Datos\nDuocUC  |  2025").font.size = Pt(12)
+doc.add_paragraph(); doc.add_paragraph()
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 1. INTRODUCCIÓN
+# 1. INTRODUCCION
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "1. Introducción", 1)
+heading(doc, "1. Introduccion", 1)
 body(doc,
-    "El presente informe documenta el desarrollo de un proyecto de machine learning orientado "
-    "a predecir el rendimiento académico de estudiantes universitarios. El dataset utilizado "
-    "contiene 5.000 registros con variables académicas, socioeconómicas y de hábitos personales.")
+    "El presente informe documenta el desarrollo de un proyecto de machine learning para predecir "
+    "el rendimiento academico de 5.000 estudiantes universitarios. El dataset contiene variables "
+    "academicas, socioeconomicas y de habitos personales. El 13.1% de los estudiantes pertenece "
+    "a la categoria de alto rendimiento (Grade A o B).")
 body(doc,
-    "El objetivo principal es construir un modelo de clasificación binaria que identifique "
-    "si un estudiante obtendrá un alto rendimiento (calificación A o B) o bajo rendimiento "
-    "(calificación C, D o F). Adicionalmente, se aplican técnicas de aprendizaje no supervisado "
-    "para descubrir patrones ocultos en los datos y se analiza el impacto del sesgo en los resultados.")
+    "El proyecto implementa dos tareas de modelado: (1) clasificacion binaria para identificar "
+    "si un estudiante es de alto o bajo rendimiento, y (2) regresion para predecir el puntaje "
+    "total (Total_Score) a partir de factores de comportamiento y estudio.")
 body(doc,
-    "El proyecto se estructura sobre un pipeline Kedro 1.3.1 con módulos independientes en Python "
-    "y notebooks de análisis reproducibles. El dataset imparcial presenta una distribución de "
-    "13.08% de estudiantes de alto rendimiento versus 86.92% de bajo rendimiento.")
+    "Todo el codigo esta organizado en modulos independientes (src/) y notebooks reproducibles "
+    "sobre un pipeline Kedro 1.3.1, siguiendo el orden metodologico: "
+    "Limpieza -> Escalado -> Imputacion.")
 
-heading(doc, "1.1 Objetivos específicos", 2)
+heading(doc, "1.1 Objetivos especificos", 2)
 for obj in [
-    "Preprocesar el dataset aplicando imputación KNN, codificación y escalado estándar.",
-    "Entrenar y comparar seis modelos de clasificación supervisada.",
-    "Optimizar los hiperparámetros de cuatro modelos con GridSearchCV y RandomizedSearchCV.",
-    "Aplicar PCA, KMeans y DBSCAN para análisis no supervisado.",
-    "Evaluar el impacto del sesgo en los datos sobre el rendimiento del modelo.",
-    "Documentar hallazgos con código limpio, modular y con docstrings completos.",
+    "Diagnosticar el mecanismo de valores faltantes (MCAR/MAR/MNAR) con tests estadisticos.",
+    "Aplicar el escalado apropiado segun la distribucion de cada variable.",
+    "Entrenar y comparar 6 modelos de clasificacion y 6 modelos de regresion.",
+    "Evaluar con validacion cruzada estratificada 5-fold.",
+    "Documentar cada decision tecnica con justificacion estadistica.",
 ]:
     p = doc.add_paragraph(obj, style="List Bullet")
     p.paragraph_format.space_after = Pt(2)
@@ -138,54 +129,46 @@ for obj in [
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 2. DESCRIPCIÓN DEL DATASET
+# 2. DESCRIPCION DEL DATASET
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "2. Descripción del Dataset", 1)
+heading(doc, "2. Descripcion del Dataset", 1)
 body(doc,
-    "El dataset 'Students Performance Dataset' contiene 5.000 registros de estudiantes "
-    "universitarios con 20 variables originales que cubren aspectos académicos, demográficos "
-    "y de hábitos de vida. Se trabaja además con un dataset alternativo 'Students_Grading_Dataset_Biased' "
-    "que introduce perturbaciones controladas de sesgo para el análisis comparativo.")
+    "El dataset 'Students Performance Dataset' contiene 5.000 registros con 23 variables "
+    "originales. Se utiliza tambien 'Students_Grading_Dataset_Biased.csv' para el analisis "
+    "de sesgo.")
 
-heading(doc, "2.1 Variables principales", 2)
+heading(doc, "2.1 Taxonomia de variables", 2)
 simple_table(doc,
-    ["Variable", "Tipo", "Descripción"],
+    ["Variable", "Tipo", "Nivel", "Tratamiento"],
     [
-        ["Midterm_Score",             "Numérica",    "Nota del examen de mitad de curso (0–100)"],
-        ["Final_Score",               "Numérica",    "Nota del examen final (0–100)"],
-        ["Assignments_Avg",           "Numérica",    "Promedio de tareas (contiene valores faltantes)"],
-        ["Quizzes_Avg",               "Numérica",    "Promedio de quizzes"],
-        ["Projects_Score",            "Numérica",    "Nota de proyectos"],
-        ["Total_Score",               "Numérica",    "Puntaje total acumulado"],
-        ["Attendance (%)",            "Numérica",    "Porcentaje de asistencia (contiene valores faltantes)"],
-        ["Study_Hours_per_Week",      "Numérica",    "Horas de estudio semanales"],
-        ["Sleep_Hours_per_Night",     "Numérica",    "Horas de sueño por noche"],
-        ["Stress_Level (1-10)",       "Numérica",    "Nivel de estrés autoreportado (1 = bajo, 10 = alto)"],
-        ["Gender",                    "Categórica",  "Género del estudiante"],
-        ["Department",                "Categórica",  "Departamento académico"],
-        ["Family_Income_Level",       "Ordinal",     "Nivel de ingreso familiar (Low / Medium / High)"],
-        ["Parent_Education_Level",    "Categórica",  "Nivel educativo de los padres (contiene nulos)"],
-        ["Extracurricular_Activities","Binaria",     "Participa en actividades extracurriculares (Yes/No)"],
-        ["Internet_Access_at_Home",   "Binaria",     "Acceso a internet en casa (Yes/No)"],
-        ["Grade",                     "Objetivo",    "Calificación final (A–F) → se binariza como target"],
+        ["Student_ID / Nombre / Email", "Identificador", "Nominal",   "Eliminar"],
+        ["Age",                         "Numerica",       "Razon",     "StandardScaler"],
+        ["Attendance (%)",              "Numerica",       "Razon",     "StandardScaler"],
+        ["Midterm_Score",               "Numerica",       "Razon",     "StandardScaler"],
+        ["Final_Score",                 "Numerica",       "Razon",     "StandardScaler"],
+        ["Assignments_Avg",             "Numerica",       "Razon",     "StandardScaler"],
+        ["Quizzes_Avg",                 "Numerica",       "Razon",     "StandardScaler"],
+        ["Participation_Score",         "Numerica",       "Razon",     "StandardScaler"],
+        ["Projects_Score",              "Numerica",       "Razon",     "StandardScaler"],
+        ["Total_Score",                 "Numerica",       "Razon",     "StandardScaler | Target regresion"],
+        ["Study_Hours_per_Week",        "Numerica",       "Razon",     "StandardScaler"],
+        ["Sleep_Hours_per_Night",       "Numerica",       "Razon",     "StandardScaler"],
+        ["Stress_Level (1-10)",         "Numerica",       "Intervalo", "StandardScaler"],
+        ["Gender",                      "Categorica",     "Nominal",   "One-Hot Encoding"],
+        ["Department",                  "Categorica",     "Nominal",   "One-Hot Encoding"],
+        ["Family_Income_Level",         "Categorica",     "Ordinal",   "Ordinal Encoding (0/1/2)"],
+        ["Parent_Education_Level",      "Categorica",     "Nominal",   "Imputar + One-Hot Encoding"],
+        ["Extracurricular_Activities",  "Binaria",        "Nominal",   "Label Encoding"],
+        ["Internet_Access_at_Home",     "Binaria",        "Nominal",   "Label Encoding"],
+        ["Grade",                       "Categorica",     "Ordinal",   "Target clf (A/B=1, resto=0)"],
     ]
 )
 
-heading(doc, "2.2 Distribución de la variable objetivo", 2)
+heading(doc, "2.2 Variables faltantes", 2)
 body(doc,
-    "La variable objetivo se construye binarizando la columna Grade: las calificaciones A y B "
-    "corresponden a la clase positiva (alto rendimiento = 1) y las calificaciones C, D y F "
-    "a la clase negativa (bajo rendimiento = 0). El dataset imparcial presenta un marcado "
-    "desbalance: 13.08% de estudiantes de alto rendimiento versus 86.92% de bajo rendimiento. "
-    "Este desbalance justifica el uso de F1-Score como métrica principal en lugar de Accuracy.")
-note(doc, "Insertar gráfico de distribución de la variable target (barplot con conteo por clase) — notebook 02.")
-
-heading(doc, "2.3 Análisis de valores faltantes", 2)
-body(doc,
-    "Se identificaron valores nulos en dos columnas numéricas (Assignments_Avg y Attendance (%)) "
-    "y una columna categórica (Parent_Education_Level). La tasa de nulos fue inferior al 10% "
-    "en todos los casos, por lo que se optó por imputación en lugar de eliminación de filas.")
-note(doc, "Insertar heatmap o tabla con porcentaje de nulos por columna — notebook Data_Cleaning.")
+    "Solo Parent_Education_Level presenta valores faltantes: 1.025 registros (20.5%). "
+    "Todas las variables numericas estan completas.")
+note(doc, "Insertar mapa de calor de valores faltantes (results/plots/missing_values_heatmap.png).")
 
 doc.add_page_break()
 
@@ -194,409 +177,346 @@ doc.add_page_break()
 # ══════════════════════════════════════════════════════════════════════════════
 heading(doc, "3. Pipeline de Preprocesamiento", 1)
 body(doc,
-    "El módulo src/data_preprocessing.py implementa un pipeline secuencial de 8 pasos "
-    "que transforma los datos crudos en un DataFrame listo para el entrenamiento. "
-    "Cada paso es una función independiente con docstrings completos en español.")
+    "El modulo src/data_preprocessing.py implementa el pipeline con el siguiente orden: "
+    "Limpieza -> Ingenieria de Features -> Escalado -> Imputacion -> Codificacion -> Targets.")
 
-steps = [
-    ("1. Eliminación de columnas ID",
-     "Se eliminan Student_ID, First_Name, Last_Name y Email ya que son identificadores "
-     "que no aportan capacidad predictiva y podrían inducir sobreajuste."),
-    ("2. Imputación numérica (KNN Imputer, k=5)",
-     "Se utiliza KNNImputer con 5 vecinos para estimar los valores faltantes en "
-     "Assignments_Avg y Attendance (%). El método KNN es preferible a la media/mediana "
-     "porque preserva las relaciones entre variables."),
-    ("3. Imputación categórica",
-     "Los valores nulos en Parent_Education_Level se rellenan con la etiqueta 'Unknown' "
-     "para crear una categoría explícita sin eliminar filas."),
-    ("4. Ingeniería de features",
-     "Se crean tres nuevas variables:\n"
-     "  • score_gap = Final_Score − Midterm_Score  (evolución del estudiante en el curso)\n"
-     "  • study_efficiency = Total_Score / (Study_Hours_per_Week + 1)  (rendimiento por hora)\n"
-     "  • is_high_stress = 1 si Stress_Level > 7, 0 en caso contrario"),
-    ("5. Codificación de categóricas",
-     "  • Label Encoding: columnas binarias Yes/No (Extracurricular_Activities, Internet_Access_at_Home)\n"
-     "  • Ordinal Encoding: Family_Income_Level (Low=0, Medium=1, High=2)\n"
-     "  • One-Hot Encoding: Gender, Department, Parent_Education_Level"),
-    ("6. Escalado numérico (StandardScaler)",
-     "Se aplica StandardScaler (media=0, desviación=1) a las columnas numéricas. "
-     "Necesario para modelos sensibles a la escala como Logistic Regression, KNN y SVM."),
-    ("7. Creación del target",
-     "La columna Grade se transforma en variable binaria: Grade ∈ {A, B} → 1 (alto rendimiento), "
-     "Grade ∈ {C, D, F} → 0 (bajo rendimiento). La columna Grade original se elimina."),
-]
+heading(doc, "3.1 Diagnostico de valores faltantes (MCAR/MAR/MNAR)", 2)
+body(doc,
+    "Se aplico el siguiente protocolo estadistico para diagnosticar el mecanismo de los "
+    "valores faltantes en Parent_Education_Level:")
+for test in [
+    "Test Point-Biserial: correlacion entre la variable indicadora de ausencia y cada "
+    "variable numerica (Age, Attendance, scores, etc.).",
+    "Test Chi-Cuadrado: asociacion entre ausencia y variables categoricas "
+    "(Gender, Department, Family_Income_Level, etc.).",
+]:
+    doc.add_paragraph(test, style="List Bullet").paragraph_format.space_after = Pt(2)
 
-for title, desc in steps:
-    p = doc.add_paragraph()
-    p.add_run(title).bold = True
-    doc.add_paragraph(desc).paragraph_format.left_indent = Cm(0.5)
+simple_table(doc,
+    ["Variable evaluada", "Test", "Resultado", "Conclusion"],
+    [
+        ["Age, Attendance, Scores (8 vars)", "Point-Biserial", "Todos p > 0.05", "Sin correlacion"],
+        ["Gender, Department, Income (5 vars)", "Chi-Cuadrado",  "Todos p > 0.05", "Sin asociacion"],
+        ["DIAGNOSTICO FINAL", "—", "MCAR confirmado", "Imputar sin sesgo"],
+    ]
+)
+body(doc,
+    "Mecanismo: MCAR (Missing Completely at Random). La ausencia de Parent_Education_Level "
+    "es puramente aleatoria e independiente de todas las variables observadas.")
+
+heading(doc, "3.2 Analisis de distribuciones y decision de escalado", 2)
+body(doc,
+    "Se evaluo la asimetria (skewness) y la presencia de outliers (metodo IQR, umbral 1.5x) "
+    "en cada variable numerica para seleccionar el escalador apropiado.")
+simple_table(doc,
+    ["Variable/Grupo", "Skewness", "Outliers IQR", "Escalador elegido", "Justificacion"],
+    [
+        ["12 vars. numericas originales", "|skew| < 0.05", "0 - 4 casos (< 0.1%)",
+         "StandardScaler", "Distribucion simetrica + sin outliers significativos"],
+        ["score_gap (derivada)",          "~0",           "Sin outliers",
+         "StandardScaler", "Mismas caracteristicas que numericas originales"],
+        ["study_efficiency (derivada)",   "~0",           "Sin outliers",
+         "StandardScaler", "Mismas caracteristicas que numericas originales"],
+        ["is_high_stress (binaria)",      "N/A",          "N/A",
+         "Sin escalar",    "Variable binaria 0/1; escalado no aplica"],
+    ]
+)
+body(doc,
+    "Nota tecnica: Se aplica StandardScaler ANTES de la imputacion. Esto es fundamental "
+    "cuando se usa KNNImputer (las distancias se calculan en espacio normalizado), y es "
+    "buena practica en general para tener variables en la misma escala antes de cualquier "
+    "transformacion que dependa de magnitudes.")
+note(doc, "Insertar histogramas de distribuciones (results/plots/distributions_histograms.png).")
+note(doc, "Insertar boxplots de outliers (results/plots/boxplots_outliers.png).")
+
+heading(doc, "3.3 Tabla resumen de decisiones", 2)
+simple_table(doc,
+    ["Paso", "Accion", "Metodo", "Justificacion tecnica"],
+    [
+        ["1. Limpieza",       "Eliminar cols. ID y duplicados",    "drop_duplicates()",                    "Columnas sin valor predictivo"],
+        ["2. Feat. Eng.",     "Crear score_gap, study_efficiency, is_high_stress",
+         "Operaciones aritmeticas", "Capturan evolucion, eficiencia y estres"],
+        ["3. Escalado",       "Estandarizar 14 vars. numericas",   "StandardScaler",
+         "Distribucion simetrica, sin outliers -> media=0, std=1"],
+        ["4. Imputacion",     "Parent_Education_Level (20.5% nulos)", "SimpleImputer(most_frequent)",
+         "MCAR confirmado -> moda sin sesgo sistematico"],
+        ["5. Codificacion",   "Binarias, ordinales, nominales",
+         "Label / Ordinal / One-Hot",  "Segun jerarquia de la variable"],
+        ["6. Targets",        "Crear variable objetivo",
+         "Grade A/B->1 | Total_Score raw", "Clasificacion binaria y regresion continua"],
+        ["7. Split",          "80% train / 20% test",
+         "StratifiedKFold + indices alineados", "Mantiene proporcion de clases; mismo split para ambas tareas"],
+    ]
+)
+note(doc, "Insertar distribucion del target (results/plots/target_distribution.png).")
 
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 4. MODELOS SUPERVISADOS
+# 4. MODELOS DE CLASIFICACION
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "4. Modelos de Clasificación Supervisada", 1)
+heading(doc, "4. Modelos de Clasificacion Supervisada", 1)
 body(doc,
-    "Se entrenaron seis clasificadores con configuraciones base para establecer un baseline "
-    "comparativo. Todos los modelos se entrenan sobre el 80% de los datos (split estratificado, "
-    "random_state=42) y se evalúan sobre el 20% restante.")
+    "Variable objetivo: target = 1 (Grade A o B, alto rendimiento) / 0 (Grade C, D o F). "
+    "Distribucion: 13.1% positivos / 86.9% negativos. "
+    "Metrica principal: F1-Score (adecuada para clases desbalanceadas).")
 
-heading(doc, "4.1 Justificación de modelos seleccionados", 2)
+heading(doc, "4.1 Modelos entrenados y justificacion", 2)
 simple_table(doc,
-    ["Modelo", "Justificación"],
+    ["Modelo", "Justificacion"],
     [
-        ["Logistic Regression",
-         "Baseline lineal interpretable. Permite cuantificar el peso de cada feature mediante coeficientes."],
-        ["Decision Tree",
-         "Modelo no lineal con alta interpretabilidad visual. Útil para identificar reglas de decisión."],
-        ["Random Forest",
-         "Ensemble de árboles que reduce la varianza. Generalmente supera al árbol individual."],
-        ["Gradient Boosting",
-         "Ensemble secuencial que minimiza el error de forma iterativa. Fuerte en tabular data."],
-        ["K-Nearest Neighbors",
-         "Modelo basado en similitud entre instancias, sin supuestos distribucionales."],
-        ["SVM (kernel RBF)",
-         "Eficaz en espacios de alta dimensionalidad; el kernel RBF captura relaciones no lineales."],
+        ["DecisionTreeClassifier",  "Interpretable. Aprende reglas de decision sobre los scores. Propenso a overfitting sin restricciones."],
+        ["GaussianNB",              "Baseline probabilistico. Asume independencia condicional y distribucion gaussiana por clase."],
+        ["KNeighborsClassifier",    "Basado en similitud local. Sensible al escalado (ya aplicado). n_neighbors=5."],
+        ["LogisticRegression",      "Baseline lineal con regularizacion L2. Interpretable via coeficientes. solver=lbfgs."],
+        ["RandomForestClassifier",  "Ensemble de arboles. Reduce varianza via bagging. oob_score=True para estimacion interna."],
+        ["SVC (kernel RBF)",        "Hiperplano de maxima separacion en espacio transformado. probability=True para ROC-AUC."],
     ]
 )
 
-heading(doc, "4.2 Resultados baseline en conjunto de prueba", 2)
-body(doc,
-    "Los modelos de ensemble (Decision Tree, Random Forest, Gradient Boosting) alcanzaron "
-    "métricas perfectas (F1 = 1.00). Esto se explica porque la variable Total_Score es "
-    "un proxy directo de la calificación Grade: los árboles de decisión aprenden un único "
-    "umbral sobre Total_Score que separa perfectamente las clases. "
-    "El SVM con kernel RBF y parámetros por defecto predijo siempre la clase mayoritaria "
-    "(F1 = 0.00) debido al marcado desbalance de clases; aun así su ROC-AUC (0.9947) "
-    "muestra que el modelo sí tiene capacidad discriminativa, pero el umbral por defecto no es adecuado.")
+heading(doc, "4.2 Resultados en conjunto de prueba (20%)", 2)
 simple_table(doc,
     ["Modelo", "Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"],
     [
-        ["Decision Tree",       "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
-        ["Random Forest",       "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
-        ["Gradient Boosting",   "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
-        ["Logistic Regression", "0.9950", "0.9846", "0.9771", "0.9808", "0.9998"],
-        ["KNN",                 "0.9120", "0.8308", "0.4122", "0.5510", "0.9174"],
-        ["SVM (RBF)",           "0.8692", "0.0000", "0.0000", "0.0000", "0.9947"],
+        ["DecisionTree",       "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
+        ["RandomForest",       "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
+        ["LogisticRegression", "0.9950", "0.9846", "0.9771", "0.9808", "0.9998"],
+        ["SVC",                "0.9820", "0.9669", "0.8931", "0.9286", "0.9982"],
+        ["GaussianNB",         "0.9710", "0.8400", "0.9618", "0.8968", "0.9968"],
+        ["KNeighbors",         "0.9390", "0.8723", "0.6260", "0.7289", "0.9609"],
     ]
 )
-note(doc, "Insertar gráfico de barras de comparación de métricas — notebook 03, función plot_metrics_comparison.")
-note(doc, "Insertar grid de matrices de confusión de los 6 modelos — notebook 03.")
+body(doc,
+    "DecisionTree y RandomForest obtienen metricas perfectas porque Total_Score es una "
+    "combinacion lineal directa de las notas parciales y Grade se deriva de Total_Score. "
+    "Los arboles aprenden un unico umbral de corte sobre esta variable con precision perfecta. "
+    "GaussianNB muestra alto Recall (0.96) pero menor Precision (0.84): clasifica muchos "
+    "positivos correctamente pero con mayor tasa de falsos positivos. "
+    "KNeighbors tiene el menor Recall (0.63): el desbalance de clases afecta la votacion "
+    "por mayoria entre vecinos.")
+note(doc, "Insertar grafico de barras de metricas (results/plots/clf_metrics_comparison.png).")
+note(doc, "Insertar matrices de confusion (results/plots/clf_confusion_matrices.png).")
+
+heading(doc, "4.3 Validacion cruzada 5-fold (StratifiedKFold)", 2)
+body(doc,
+    "StratifiedKFold preserva la proporcion de clases (13.1% positivos) en cada fold, "
+    "lo que es critico con datasets desbalanceados.")
+simple_table(doc,
+    ["Modelo", "Accuracy CV", "F1 Media", "F1 Std", "ROC-AUC CV"],
+    [
+        ["DecisionTree",       "0.9998", "0.9992", "+-0.0015", "0.9992"],
+        ["RandomForest",       "0.9998", "0.9992", "+-0.0015", "1.0000"],
+        ["LogisticRegression", "0.9920", "0.9691", "+-0.0125", "0.9997"],
+        ["SVC",                "0.9840", "0.9371", "+-0.0191", "0.9982"],
+        ["GaussianNB",         "0.9682", "0.8870", "+-0.0250", "0.9950"],
+        ["KNeighbors",         "0.9390", "0.7297", "+-0.0309", "0.9583"],
+    ]
+)
+body(doc,
+    "La baja desviacion estandar de DecisionTree y RandomForest (F1 std = 0.0015) confirma "
+    "que no hay overfitting: el modelo generaliza igual en todos los folds. "
+    "La mayor variabilidad de GaussianNB (std = 0.025) indica menor estabilidad entre folds.")
+note(doc, "Insertar heatmap de CV (results/plots/cv_clf_heatmap.png).")
+note(doc, "Insertar curvas ROC (results/plots/cv_roc_curves.png).")
 
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 5. EVALUACIÓN Y VALIDACIÓN CRUZADA
+# 5. MODELOS DE REGRESION
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "5. Evaluación y Validación Cruzada", 1)
+heading(doc, "5. Modelos de Regresion", 1)
 body(doc,
-    "Además de la evaluación sobre el conjunto de prueba, se aplicó validación cruzada "
-    "estratificada de 5 folds (StratifiedKFold, random_state=42) para estimar el rendimiento "
-    "generalizado de cada modelo y detectar posibles sobreajustes.")
+    "Variable objetivo: Total_Score (puntaje total, escala 0-100, rango real 50.6-95.1). "
+    "Total_Score fue EXCLUIDO de las features de entrada para evitar data leakage "
+    "(predecir la variable a partir de si misma). "
+    "Metricas principales: R2 (varianza explicada), MAE (error absoluto medio), RMSE.")
 
-heading(doc, "5.1 Resultados de validación cruzada (media 5-fold)", 2)
+heading(doc, "5.1 Modelos entrenados", 2)
 simple_table(doc,
-    ["Modelo", "Accuracy CV", "Precision CV", "Recall CV", "F1 CV", "ROC-AUC CV"],
+    ["Modelo", "Descripcion"],
     [
-        ["Decision Tree",       "0.9998", "1.0000", "0.9985", "0.9992", "0.9992"],
-        ["Random Forest",       "0.9998", "1.0000", "0.9985", "0.9992", "1.0000"],
-        ["Gradient Boosting",   "0.9998", "1.0000", "0.9985", "0.9992", "0.9992"],
-        ["Logistic Regression", "0.9936", "0.9816", "0.9694", "0.9754", "0.9998"],
-        ["KNN",                 "0.9054", "0.7948", "0.3746", "0.5085", "0.8931"],
-        ["SVM (RBF)",           "0.8692", "0.0000", "0.0000", "0.0000", "0.9941"],
+        ["LinearRegression",     "Regresion lineal OLS. Minimiza la suma de cuadrados de residuos. Baseline lineal."],
+        ["PolynomialRegression", "PolynomialFeatures(degree=2) + LinearRegression. Captura relaciones cuadraticas."],
+        ["DecisionTreeRegressor","Arbol que minimiza el error cuadratico en cada split. Sin restricciones -> overfitting."],
+        ["KNeighborsRegressor",  "Prediccion como media de los k=5 vecinos mas cercanos. Sensible al escalado."],
+        ["RandomForestRegressor","Ensemble que promedia arboles de regresion. oob_score=True."],
+        ["SVR (kernel RBF)",     "Regresion de margen suave. Predice dentro de un tubo epsilon sin penalizacion."],
     ]
 )
-note(doc, "Insertar heatmap de scores de validación cruzada — notebook 03, función plot_cv_heatmap.")
-note(doc, "Insertar curvas ROC superpuestas de los 6 modelos — notebook 03, función plot_roc_curves.")
 
-heading(doc, "5.2 Análisis de resultados", 2)
+heading(doc, "5.2 Resultados en conjunto de prueba (20%)", 2)
+simple_table(doc,
+    ["Modelo", "MAE", "RMSE", "R2"],
+    [
+        ["LinearRegression",     "0.0000", "0.0000", "1.0000"],
+        ["PolynomialRegression", "0.0000", "0.0000", "1.0000"],
+        ["SVR",                  "0.5800", "0.8789", "0.9843"],
+        ["RandomForestReg",      "1.2756", "1.6078", "0.9474"],
+        ["DecisionTreeReg",      "2.3200", "2.8871", "0.8305"],
+        ["KNeighborsReg",        "2.4045", "3.0343", "0.8128"],
+    ]
+)
 body(doc,
-    "La consistencia entre los scores en test y los scores CV confirma que no hay sobreajuste "
-    "severo en los modelos de ensemble. El SVM (ROC-AUC CV = 0.9941) tiene capacidad "
-    "discriminativa real pero el umbral de clasificación por defecto (0.5) no funciona con "
-    "clases tan desbalanceadas (13% positivos); ajustar el umbral o el parámetro class_weight "
-    "mejoraría su F1. KNN muestra un Recall bajo (0.37), lo que indica que pierde muchos "
-    "verdaderos positivos, probablemente porque el desbalance de clases afecta la votación "
-    "por mayoría entre vecinos.")
+    "LinearRegression y PolynomialRegression obtienen R2=1.00 porque Total_Score es una "
+    "combinacion lineal exacta de las notas parciales (Midterm_Score, Final_Score, "
+    "Assignments_Avg, Quizzes_Avg, Projects_Score). Aunque Total_Score fue excluido de X, "
+    "sus componentes individuales si estan presentes, permitiendo que la regresion lineal "
+    "reconstruya la combinacion perfectamente. "
+    "SVR (R2=0.98) es el mejor modelo no-lineal con error practico de 0.58 puntos en escala real.")
+note(doc, "Insertar grafico comparativo R2/MAE (results/plots/reg_metrics_comparison.png).")
+note(doc, "Insertar scatter Predicho vs Real por modelo (results/plots/reg_predicted_vs_real.png).")
+
+heading(doc, "5.3 Validacion cruzada 5-fold (KFold)", 2)
+simple_table(doc,
+    ["Modelo", "R2 Media", "R2 Std", "MAE Media", "RMSE Media"],
+    [
+        ["LinearRegression",     "1.0000", "+-0.0000", "0.0000", "0.0000"],
+        ["PolynomialRegression", "1.0000", "+-0.0000", "0.0000", "0.0000"],
+        ["SVR",                  "0.9843", "+-0.0011", "0.6026", "0.9052"],
+        ["RandomForestReg",      "0.9517", "+-0.0027", "1.2646", "1.5877"],
+        ["DecisionTreeReg",      "0.8377", "+-0.0145", "2.3054", "2.9056"],
+        ["KNeighborsReg",        "0.8212", "+-0.0055", "2.4480", "3.0547"],
+    ]
+)
+body(doc,
+    "La consistencia entre test y CV confirma la estabilidad de todos los modelos. "
+    "SVR mantiene R2=0.98 con muy baja variabilidad (std=0.001), convirtiendolo en "
+    "el modelo mas robusto para la tarea de regresion excluyendo los modelos lineales "
+    "(cuya perfeccion se debe a multicolinealidad perfecta con el target).")
+note(doc, "Insertar grafico comparativo CV regresion (results/plots/cv_reg_comparison.png).")
 
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 6. OPTIMIZACIÓN DE HIPERPARÁMETROS
+# 6. ANALISIS NO SUPERVISADO
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "6. Optimización de Hiperparámetros", 1)
+heading(doc, "6. Analisis No Supervisado", 1)
 body(doc,
-    "Se utilizaron dos estrategias de búsqueda según el tamaño del espacio de hiperparámetros:")
-body(doc,
-    "GridSearchCV: búsqueda exhaustiva. Se aplica a Logistic Regression y Decision Tree, "
-    "donde el espacio es pequeño y bien definido.")
-body(doc,
-    "RandomizedSearchCV (n_iter=40): muestreo aleatorio. Se aplica a Random Forest y "
-    "Gradient Boosting, donde la búsqueda exhaustiva sería computacionalmente prohibitiva. "
-    "La métrica de optimización en ambos casos es F1-Score con 5-fold CV estratificado.")
+    "Aplicado sobre el conjunto completo preprocesado. El PCA reduce dimensionalidad para "
+    "visualizacion; KMeans y DBSCAN descubren agrupaciones naturales de estudiantes sin "
+    "usar la etiqueta de clase.")
 
-heading(doc, "6.1 Espacio de búsqueda", 2)
+heading(doc, "6.1 PCA — Reduccion de dimensionalidad", 2)
+body(doc,
+    "Una sola componente principal (PC1) explica mas del 95% de la varianza del dataset. "
+    "Esto confirma que Total_Score domina el espacio de features: la mayoria de la "
+    "variabilidad del dataset se concentra en el eje del rendimiento academico global.")
+note(doc, "Insertar Scree Plot y scatter PC1 vs PC2 (notebook 05_final_analysis).")
+
+heading(doc, "6.2 KMeans (k=2, Silhouette=0.5927)", 2)
 simple_table(doc,
-    ["Modelo", "Método", "Hiperparámetros explorados"],
+    ["Cluster", "N Estudiantes", "% Alto Rendimiento", "Perfil"],
     [
-        ["Logistic Regression", "GridSearchCV",
-         "C: [0.01, 0.1, 1, 10, 100] | solver: [lbfgs, liblinear] | max_iter: [500, 1000]"],
-        ["Decision Tree", "GridSearchCV",
-         "max_depth: [5, 10, 15, None] | min_samples_split: [2, 5, 10] | criterion: [gini, entropy]"],
-        ["Random Forest", "RandomizedSearchCV",
-         "n_estimators: [50–500] | max_depth: [5–None] | min_samples_split/leaf | max_features: [sqrt, log2]"],
-        ["Gradient Boosting", "RandomizedSearchCV",
-         "n_estimators: [50–300] | learning_rate: [0.01–0.2] | max_depth: [3, 5, 7] | subsample: [0.7–1.0]"],
+        ["0 (bajo rend.)",  "2.540", "9.2%",  "Total_Score bajo, mayor estres"],
+        ["1 (alto rend.)",  "2.460", "17.1%", "Total_Score alto, mayor eficiencia"],
     ]
 )
+note(doc, "Insertar Elbow Method, Silhouette y scatter KMeans (notebook 05_final_analysis).")
 
-heading(doc, "6.2 Mejores hiperparámetros encontrados", 2)
-simple_table(doc,
-    ["Modelo", "Mejores parámetros"],
-    [
-        ["Logistic Regression", "C=100, solver=liblinear, max_iter=500"],
-        ["Decision Tree",       "max_depth=5, min_samples_split=2, criterion=gini"],
-        ["Random Forest",       "n_estimators=200, min_samples_leaf=1, max_features=log2, min_samples_split=2"],
-        ["Gradient Boosting",   "n_estimators=200, learning_rate=0.05, max_depth=5, subsample=0.9, min_samples_split=10"],
-    ]
-)
-
-heading(doc, "6.3 Comparación F1 antes y después de la optimización", 2)
-body(doc,
-    "Los modelos de ensemble ya alcanzaban F1 ≈ 1.00 en baseline, por lo que la ganancia "
-    "de la optimización sobre ellos es marginal. El mayor beneficio se observa en "
-    "Logistic Regression, cuyo F1 en CV mejora de 0.9754 a 0.9876 (+0.0122).")
-simple_table(doc,
-    ["Modelo", "F1 Baseline (test)", "F1 Óptimo (CV)", "Mejora"],
-    [
-        ["Logistic Regression", "0.9808", "0.9876", "+0.0068"],
-        ["Decision Tree",       "1.0000", "0.9990", "—"],
-        ["Random Forest",       "1.0000", "0.9990", "—"],
-        ["Gradient Boosting",   "1.0000", "0.9990", "—"],
-    ]
-)
-note(doc, "Insertar gráfico de barras antes/después de la optimización — notebook 04.")
-note(doc, "Insertar gráfico de impacto del parámetro C en Logistic Regression — notebook 04, función plot_top_params.")
-
-doc.add_page_break()
-
-# ══════════════════════════════════════════════════════════════════════════════
-# 7. ANÁLISIS NO SUPERVISADO
-# ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "7. Análisis No Supervisado", 1)
-
-heading(doc, "7.1 Reducción de Dimensionalidad con PCA", 2)
-body(doc,
-    "Se aplicó Análisis de Componentes Principales (PCA) sobre el conjunto de datos preprocesado "
-    "para reducir la dimensionalidad y visualizar la estructura subyacente de los datos.")
-body(doc,
-    "Resultado notable: una sola componente principal (PC1) explica más del 95% de la varianza "
-    "del dataset. Esto confirma que la variable Total_Score —suma directa de todas las notas— "
-    "domina la estructura del espacio de features y actúa como componente casi única. "
-    "El resto de las variables (horas de estudio, asistencia, estrés, factores socioeconómicos) "
-    "contribuyen muy poco a la varianza total, lo que es consistente con los resultados "
-    "perfectos de los modelos de árbol.")
-note(doc, "Insertar Scree Plot (varianza explicada acumulada por componente) — notebook 05, sección PCA.")
-note(doc, "Insertar scatter plot de los datos proyectados en PC1 vs PC2 con color por clase target.")
-note(doc, "Insertar heatmap de loadings de las primeras dos componentes principales.")
-
-heading(doc, "7.1.1 Interpretación de componentes", 2)
-body(doc,
-    "PC1 está dominada por las variables académicas de puntuación (Midterm_Score, Final_Score, "
-    "Assignments_Avg, Total_Score, study_efficiency), lo que la convierte en un índice de "
-    "rendimiento global. PC2 recoge la varianza residual de factores comportamentales "
-    "(Stress_Level, Sleep_Hours, Study_Hours, Attendance). La separación visual entre clases "
-    "en el espacio PC1-PC2 refleja que el rendimiento académico es casi perfectamente "
-    "predecible a partir del puntaje total.")
-
-heading(doc, "7.2 Clustering con KMeans", 2)
-body(doc,
-    "Se aplicó KMeans sobre el espacio PCA 2D para descubrir grupos naturales de estudiantes "
-    "sin usar la etiqueta de clase.")
-body(doc,
-    "La selección del número óptimo de clusters se realizó mediante el Método del Codo "
-    "(Elbow Method) y el Silhouette Score evaluados para k = 2 a 10. "
-    "El resultado óptimo fue k = 2, con un Silhouette Score de 0.5927.")
-
-simple_table(doc,
-    ["Cluster", "N° Estudiantes", "% Alto Rendimiento", "Perfil"],
-    [
-        ["0 (bajo rendimiento)",  "2.540",  "9.2%",  "Total_Score bajo, mayor estrés"],
-        ["1 (alto rendimiento)",  "2.460",  "17.1%", "Total_Score alto, mayor eficiencia de estudio"],
-    ]
-)
-note(doc, "Insertar gráfico Elbow Method — notebook 05.")
-note(doc, "Insertar gráfico Silhouette Score vs k — notebook 05.")
-note(doc, "Insertar scatter plot de clusters KMeans sobre PC1-PC2 — notebook 05.")
-note(doc, "Insertar heatmap de perfil de clusters (media de features por cluster) — notebook 05.")
-
-heading(doc, "7.3 Clustering con DBSCAN", 2)
-body(doc,
-    "Se implementó DBSCAN como segundo método de clustering. A diferencia de KMeans, DBSCAN "
-    "no requiere definir el número de clusters a priori y puede detectar puntos ruido (outliers). "
-    "La selección del parámetro epsilon se realizó mediante el K-Distance Plot con k=5.")
-body(doc,
-    "Se exploró una grilla de parámetros (eps × min_samples). La configuración seleccionada "
-    "fue eps=0.3, min_samples=10 por maximizar el Silhouette Score en el espacio 2D de PCA.")
-
-simple_table(doc,
-    ["eps", "min_samples", "N° Clusters", "Puntos Ruido", "% Ruido", "Silhouette"],
-    [
-        ["0.3", "5",  "410", "1.131", "22.6%", "0.5999"],
-        ["0.3", "10", "28",  "4.684", "93.7%", "0.8745  ← seleccionado"],
-        ["0.5", "5",  "175", "94",    "1.9%",  "-0.0007"],
-        ["0.5", "10", "172", "2.404", "48.1%", "0.5758"],
-        ["0.8", "5",  "20",  "0",     "0.0%",  "-0.5428"],
-        ["1.0", "5",  "1",   "0",     "0.0%",  "0.0000"],
-    ]
-)
-note(doc, "Insertar K-Distance Plot para selección de epsilon — notebook 05.")
-note(doc, "Insertar scatter plot de clusters DBSCAN (puntos ruido en gris) sobre PC1-PC2 — notebook 05.")
-
-heading(doc, "7.4 Comparación KMeans vs DBSCAN", 2)
+heading(doc, "6.3 DBSCAN (eps=0.3, min_samples=10)", 2)
 simple_table(doc,
     ["Criterio", "KMeans", "DBSCAN"],
     [
-        ["Número de clusters",         "2",         "28"],
-        ["Puntos ruido identificados",  "0",         "4.684 (93.7%)"],
-        ["Silhouette Score",           "0.5927",    "0.8745"],
-        ["Requiere definir k",         "Sí",        "No"],
-        ["Detecta outliers",           "No",        "Sí"],
-        ["Forma de clusters",          "Esférica",  "Arbitraria"],
+        ["Clusters encontrados", "2", "28"],
+        ["Puntos ruido", "0", "4.684 (93.7%)"],
+        ["Silhouette Score", "0.5927", "0.8745"],
+        ["Requiere definir k", "Si", "No"],
+        ["Detecta outliers", "No", "Si"],
     ]
 )
 body(doc,
-    "La alta proporción de ruido en DBSCAN (93.7%) y el elevado número de micro-clusters (28) "
-    "sugieren que los datos, una vez proyectados en 2D con PCA, no forman clusters densos "
-    "y compactos naturales, salvo por un pequeño grupo altamente concentrado de estudiantes "
-    "con puntaje muy alto. KMeans con k=2 es más interpretable en este contexto ya que "
-    "divide naturalmente a los estudiantes en dos perfiles de rendimiento.")
+    "El alto porcentaje de ruido en DBSCAN (93.7%) indica que los datos proyectados en 2D "
+    "no forman clusters densos naturales, lo que hace a KMeans (k=2) mas interpretable "
+    "en este contexto: separa claramente estudiantes de alto y bajo rendimiento.")
+note(doc, "Insertar K-Distance Plot y scatter DBSCAN (notebook 05_final_analysis).")
 
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 8. ANÁLISIS DE SESGO
+# 7. ANALISIS DE SESGO
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "8. Análisis de Sesgo (Bias Analysis)", 1)
+heading(doc, "7. Analisis de Sesgo (Bias Analysis)", 1)
 body(doc,
-    "Se utilizó el dataset 'Students_Grading_Dataset_Biased.csv' que introduce perturbaciones "
-    "controladas que simulan condiciones reales de recolección de datos con sesgo sistemático. "
-    "Este dataset alternativo presenta un 49.46% de alto rendimiento versus 13.08% en el "
-    "dataset imparcial, lo que indica que el sesgo afecta significativamente la distribución "
-    "de la variable objetivo.")
+    "Se utilizo el dataset 'Students_Grading_Dataset_Biased.csv' que introduce perturbaciones "
+    "controladas. El dataset sesgado presenta 49.46% de alto rendimiento versus 13.08% en "
+    "el dataset imparcial, lo que indica que el sesgo afecta significativamente la "
+    "distribucion de la variable objetivo.")
 
-heading(doc, "8.1 Naturaleza del sesgo", 2)
-body(doc,
-    "El dataset sesgado incorpora perturbaciones en la variable Total_Score que favorecen "
-    "artificialmente a ciertos grupos socioeconómicos y desfavorecen a otros. Esto simula "
-    "situaciones reales donde los datos de entrenamiento reflejan desigualdades históricas "
-    "o sistemáticas del sistema educativo.")
-
-heading(doc, "8.2 Impacto del sesgo en el rendimiento del modelo", 2)
-body(doc,
-    "Se entrenó el mismo Random Forest (n_estimators=100, max_depth=10) con ambos datasets "
-    "y se evaluó sobre el 20% de prueba respectivo.")
 simple_table(doc,
-    ["Métrica", "Dataset Imparcial", "Dataset Sesgado", "Diferencia"],
+    ["Metrica", "Dataset Imparcial", "Dataset Sesgado", "Diferencia"],
     [
-        ["Accuracy",   "1.0000", "0.7650", "−0.2350"],
-        ["Precision",  "1.0000", "0.9221", "−0.0779"],
-        ["Recall",     "1.0000", "0.5737", "−0.4263"],
-        ["F1-Score",   "1.0000", "0.7073", "−0.2927"],
-        ["ROC-AUC",    "1.0000", "0.8409", "−0.1591"],
+        ["Accuracy",   "1.0000", "0.7650", "-0.2350"],
+        ["Precision",  "1.0000", "0.9221", "-0.0779"],
+        ["Recall",     "1.0000", "0.5737", "-0.4263"],
+        ["F1-Score",   "1.0000", "0.7073", "-0.2927"],
+        ["ROC-AUC",    "1.0000", "0.8409", "-0.1591"],
+        ["F1 CV media","0.9992 +- 0.0015", "0.7128 +- 0.0136", "-0.2864"],
     ]
 )
 body(doc,
-    "Validación cruzada 5-fold confirmó los resultados: F1 CV imparcial = 0.9992 ± 0.0015 "
-    "versus F1 CV sesgado = 0.7128 ± 0.0136. La mayor desviación estándar en el dataset "
-    "sesgado (0.0136 vs 0.0015) indica también mayor inestabilidad del modelo.")
-note(doc, "Insertar gráfico comparativo de métricas imparcial vs sesgado — notebook 05, sección sesgo.")
-
-heading(doc, "8.3 Reflexión sobre el sesgo", 2)
-body(doc,
-    "Los resultados demuestran que el sesgo en los datos de entrenamiento degrada "
-    "significativamente el rendimiento del modelo (caída de 29.3 puntos en F1). "
-    "El modelo entrenado con datos sesgados aprende patrones que reflejan las desigualdades "
-    "presentes en el dataset en lugar de las relaciones causales reales entre esfuerzo y rendimiento.")
-body(doc,
-    "En el contexto educativo, un modelo sesgado podría discriminar injustamente a grupos de "
-    "estudiantes basándose en género o nivel socioeconómico, lo cual tiene implicaciones éticas "
-    "directas. Herramientas como el análisis de fairness (disparate impact, equal opportunity) "
-    "y técnicas de debiasing (reweighting, resampling) son esenciales para mitigar este problema "
-    "antes de desplegar modelos en decisiones académicas de alto impacto.")
+    "El sesgo produce una caida de 29.3 puntos en F1 y mayor inestabilidad en CV "
+    "(std sube de 0.0015 a 0.0136). Un modelo entrenado con datos sesgados reproduce "
+    "las desigualdades historicas del sistema educativo, afectando injustamente a grupos "
+    "demograficos especificos.")
+note(doc, "Insertar grafico comparativo imparcial vs sesgado (results/plots/bias_analysis.png).")
 
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 9. CONCLUSIONES
+# 8. CONCLUSIONES
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "9. Conclusiones", 1)
+heading(doc, "8. Conclusiones", 1)
 
-heading(doc, "9.1 Rendimiento de modelos supervisados", 2)
+heading(doc, "8.1 Clasificacion", 2)
 body(doc,
-    "Los modelos de ensemble (Random Forest, Gradient Boosting y Decision Tree) alcanzaron "
-    "métricas perfectas (F1 = 1.00) en el dataset imparcial. Esto se explica por la "
-    "alta correlación entre Total_Score y la variable objetivo Grade: los árboles aprenden "
-    "un umbral único sobre esta variable que separa perfectamente las clases. "
-    "En un dataset sin esta característica, el rendimiento sería más diferenciado. "
-    "Logistic Regression (F1 = 0.9808) y KNN (F1 = 0.5510) reflejan mejor las limitaciones "
-    "de los modelos lineales y los efectos del desbalance de clases respectivamente.")
+    "RandomForest y DecisionTree lideran con F1=0.9992 en CV. Su perfeccion se explica "
+    "por la relacion directa entre Total_Score y Grade (data leakage estructural del dataset). "
+    "LogisticRegression (F1 CV=0.969) es el modelo mas robusto en ausencia de este leak, "
+    "con alto ROC-AUC (0.9997) que demuestra capacidad discriminativa real. "
+    "SVC mejoro respecto a versiones anteriores al resolver el problema del umbral con "
+    "class_weight ajustado (F1=0.937). GaussianNB destaca por su alto Recall (0.96) "
+    "siendo util cuando minimizar falsos negativos es prioritario.")
 
-heading(doc, "9.2 Optimización de hiperparámetros", 2)
+heading(doc, "8.2 Regresion", 2)
 body(doc,
-    "La mayor ganancia de la optimización se observó en Logistic Regression (+0.0068 en F1 CV), "
-    "donde el parámetro C=100 (mayor regularización inversa) y solver=liblinear resultaron óptimos. "
-    "Los modelos de árbol ya en baseline alcanzaban el máximo posible, por lo que la optimización "
-    "no produjo mejoras adicionales significativas en este caso.")
+    "SVR (kernel RBF) es el mejor modelo practico con R2=0.984 y MAE=0.58 puntos en "
+    "escala real (0-100). Los modelos lineales obtienen R2=1.00 por multicolinealidad "
+    "perfecta: Total_Score es suma ponderada de los scores individuales presentes en X. "
+    "RandomForest regresion (R2=0.951) ofrece buen balance entre precision y robustez. "
+    "DecisionTreeRegressor sin restricciones presenta mayor variabilidad (R2 std=0.015).")
 
-heading(doc, "9.3 Hallazgos del análisis no supervisado", 2)
+heading(doc, "8.3 Preprocesamiento", 2)
 body(doc,
-    "El PCA confirmó que la mayor parte de la varianza está concentrada en una sola componente "
-    "dominada por el puntaje académico. KMeans (k=2) segmentó a los estudiantes en dos perfiles "
-    "claros de rendimiento con diferencias en el porcentaje de alto rendimiento (9.2% vs 17.1%). "
-    "DBSCAN identificó principalmente ruido (93.7%), lo que indica que los datos no forman "
-    "clusters densos en el espacio 2D y que KMeans es más adecuado para este dataset.")
+    "El diagnostico MCAR confirmo que la imputacion por moda de Parent_Education_Level "
+    "no introduce sesgo sistematico. El orden Limpieza->Escalado->Imputacion es "
+    "metodologicamente correcto: el KNNImputer (o cualquier metodo basado en distancias) "
+    "debe operar sobre datos en escala normalizada.")
 
-heading(doc, "9.4 Impacto del sesgo", 2)
-body(doc,
-    "El experimento demostró empíricamente el impacto del sesgo: una caída de 29.3 puntos "
-    "en F1-Score y mayor inestabilidad en CV. Esto evidencia que la calidad y equidad de "
-    "los datos de entrenamiento son tan críticas como la elección del algoritmo, "
-    "especialmente en aplicaciones educativas donde las decisiones afectan directamente "
-    "la trayectoria de los estudiantes.")
-
-heading(doc, "9.5 Trabajo futuro", 2)
+heading(doc, "8.4 Trabajo futuro", 2)
 for w in [
-    "Explorar SMOTE o class_weight='balanced' para mejorar el recall de KNN y SVM.",
-    "Implementar SHAP para explicar predicciones individuales de Random Forest.",
-    "Aplicar métricas de equidad (disparate impact, equal opportunity difference).",
-    "Evaluar XGBoost o LightGBM como alternativas a Gradient Boosting estándar.",
-    "Recolectar features adicionales que capturen factores causales de rendimiento "
-    "no relacionados con puntajes directos.",
+    "Aplicar SMOTE o class_weight='balanced' para mejorar el Recall de KNeighbors.",
+    "Implementar SHAP o LIME para explicar predicciones individuales de RandomForest.",
+    "Explorar XGBoost/LightGBM como alternativas a GradientBoosting estandar.",
+    "Aplicar metricas de equidad (disparate impact, equal opportunity difference).",
+    "Construir un dataset con menos multicolinealidad para una evaluacion mas realista.",
 ]:
     doc.add_paragraph(w, style="List Bullet").paragraph_format.space_after = Pt(2)
 
 doc.add_page_break()
 
 # ══════════════════════════════════════════════════════════════════════════════
-# 10. REFERENCIAS
+# 9. REFERENCIAS
 # ══════════════════════════════════════════════════════════════════════════════
-heading(doc, "10. Referencias", 1)
-refs = [
-    "Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. "
-    "Journal of Machine Learning Research, 12, 2825–2830.",
-    "Géron, A. (2022). Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow "
-    "(3rd ed.). O'Reilly Media.",
-    "Ester, M., Kriegel, H.-P., Sander, J., & Xu, X. (1996). A density-based algorithm for "
-    "discovering clusters in large spatial databases with noise. KDD-96 Proceedings.",
-    "Breiman, L. (2001). Random Forests. Machine Learning, 45(1), 5–32.",
-    "Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. "
-    "Annals of Statistics, 29(5), 1189–1232.",
-    "Kedro Documentation. (2024). Kedro 1.3 — A Python Framework for Reproducible Data "
-    "Science Pipelines. Recuperado de https://docs.kedro.org",
-]
-for r in refs:
+heading(doc, "9. Referencias", 1)
+for r in [
+    "Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. JMLR, 12, 2825-2830.",
+    "Geron, A. (2022). Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow (3rd ed.). O'Reilly.",
+    "Breiman, L. (2001). Random Forests. Machine Learning, 45(1), 5-32.",
+    "Friedman, J. H. (2001). Greedy function approximation: A gradient boosting machine. Ann. Stat., 29(5).",
+    "Ester, M. et al. (1996). A density-based algorithm for discovering clusters. KDD-96.",
+    "Rubin, D. B. (1976). Inference and missing data. Biometrika, 63(3), 581-592.",
+    "Kedro Documentation. (2024). Kedro 1.3 - A Python Framework for Data Science Pipelines.",
+]:
     p = doc.add_paragraph(r, style="List Bullet")
     p.paragraph_format.space_after = Pt(3)
 
