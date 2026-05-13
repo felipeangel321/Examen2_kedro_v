@@ -1,0 +1,7 @@
+Modelo,Accuracy,Precision,Recall,F1,ROC-AUC
+DecisionTree,1.0,1.0,1.0,1.0,1.0
+RandomForest,1.0,1.0,1.0,1.0,1.0
+LogisticRegression,0.995,0.9846,0.9771,0.9808,0.9998
+SVC,0.982,0.9669,0.8931,0.9286,0.9982
+GaussianNB,0.971,0.84,0.9618,0.8968,0.9968
+KNeighbors,0.939,0.8723,0.626,0.7289,0.9609
