@@ -59,7 +59,15 @@ students_performance_raw_score:
   filepath: data/02_intermediate/students_performance_raw_score.csv
 
 # ─────────────────────────────────────────────
-# CAPA 02_processed — splits train/test
+# CAPA 03_primary — Total_Score raw (sesgado)
+# ─────────────────────────────────────────────
+
+students_grading_biased_raw_score:
+  type: pandas.CSVDataset
+  filepath: data/02_intermediate/students_grading_biased_raw_score.csv
+
+# ─────────────────────────────────────────────
+# CAPA 02_processed — splits train/test (performance)
 # ─────────────────────────────────────────────
 
 X_train:
@@ -95,7 +103,43 @@ y_test_reg:
   filepath: data/02_processed/y_test_reg.csv
 
 # ─────────────────────────────────────────────
-# RESULTADOS — pipeline modeling
+# CAPA 02_processed — splits train/test (sesgado)
+# ─────────────────────────────────────────────
+
+X_train_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_train_bias.csv
+
+X_test_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_test_bias.csv
+
+y_train_clf_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_train_clf_bias.csv
+
+y_test_clf_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_test_clf_bias.csv
+
+X_train_reg_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_train_reg_bias.csv
+
+X_test_reg_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/X_test_reg_bias.csv
+
+y_train_reg_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_train_reg_bias.csv
+
+y_test_reg_bias:
+  type: pandas.CSVDataset
+  filepath: data/02_processed/y_test_reg_bias.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline modeling (performance)
 # ─────────────────────────────────────────────
 
 clf_test_metrics:
@@ -107,7 +151,19 @@ reg_test_metrics:
   filepath: results/metrics/reg_test_metrics.csv
 
 # ─────────────────────────────────────────────
-# RESULTADOS — pipeline evaluation (CV)
+# RESULTADOS — pipeline modeling (sesgado)
+# ─────────────────────────────────────────────
+
+clf_test_metrics_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/clf_test_metrics_bias.csv
+
+reg_test_metrics_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/reg_test_metrics_bias.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline evaluation (CV, performance)
 # ─────────────────────────────────────────────
 
 cv_clf_results:
@@ -119,7 +175,19 @@ cv_reg_results:
   filepath: results/metrics/cv_reg_results.csv
 
 # ─────────────────────────────────────────────
-# RESULTADOS — pipeline hyperparameter_tuning
+# RESULTADOS — pipeline evaluation (CV, sesgado)
+# ─────────────────────────────────────────────
+
+cv_clf_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/cv_clf_results_bias.csv
+
+cv_reg_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/cv_reg_results_bias.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline hyperparameter_tuning (performance)
 # ─────────────────────────────────────────────
 
 hyperparameter_grid_results:
@@ -131,7 +199,19 @@ hyperparameter_random_results:
   filepath: results/metrics/hyperparameter_random_results.csv
 
 # ─────────────────────────────────────────────
-# RESULTADOS — pipeline unsupervised
+# RESULTADOS — pipeline hyperparameter_tuning (sesgado)
+# ─────────────────────────────────────────────
+
+hyperparameter_grid_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/hyperparameter_grid_results_bias.csv
+
+hyperparameter_random_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/hyperparameter_random_results_bias.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline unsupervised (performance)
 # ─────────────────────────────────────────────
 
 pca_variance_results:
@@ -145,3 +225,19 @@ kmeans_results:
 dbscan_results:
   type: pandas.CSVDataset
   filepath: results/metrics/dbscan_results.csv
+
+# ─────────────────────────────────────────────
+# RESULTADOS — pipeline unsupervised (sesgado)
+# ─────────────────────────────────────────────
+
+pca_variance_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/pca_variance_results_bias.csv
+
+kmeans_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/kmeans_results_bias.csv
+
+dbscan_results_bias:
+  type: pandas.CSVDataset
+  filepath: results/metrics/dbscan_results_bias.csv

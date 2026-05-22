@@ -1,15 +1,3 @@
-"""
-Pipeline de aprendizaje no supervisado.
-
-Técnicas implementadas:
-  - PCA: reducción de dimensionalidad con análisis de varianza explicada.
-    Permite identificar cuántas componentes capturan el 95% de la varianza.
-  - KMeans: clustering con método del codo e índice Silhouette para k=2..8.
-    Silhouette score > 0.5 indica cohesión adecuada.
-  - DBSCAN: clustering basado en densidad, robusto a outliers.
-    Se evalúan múltiples combinaciones eps/min_samples sobre datos reducidos con PCA.
-"""
-
 import logging
 
 import numpy as np
@@ -25,32 +13,22 @@ def run_pca_analysis(
     X_train: pd.DataFrame,
     params: dict,
 ) -> pd.DataFrame:
-    """
-    Análisis de componentes principales (PCA).
-
-    Ajusta PCA sobre el conjunto de entrenamiento y calcula la varianza
-    explicada acumulada por componente. Identifica el número mínimo de
-    componentes necesarias para explicar el 95% de la varianza total.
-
-    Args:
-        X_train: Features de entrenamiento (ya escaladas).
-        params: Diccionario params:modeling con pca_n_components.
-
-    Returns:
-        DataFrame con varianza explicada y varianza acumulada por componente.
-    """
+    # PCA identifica cuántas componentes capturan el 95% de la varianza total.
+    # Este umbral sirve para decidir el n_components óptimo en KMeans y DBSCAN:
+    # trabajar en el espacio completo (~30 features) hace que las distancias
+    # euclídeas sean menos informativas (maldición de la dimensionalidad).
     n_comp = min(params.get("pca_n_components", 15), X_train.shape[1])
-    pca = PCA(n_components=n_comp, random_state=params.get("random_state", 42))
+    pca    = PCA(n_components=n_comp, random_state=params.get("random_state", 42))
     pca.fit(X_train)
 
     cumvar = np.cumsum(pca.explained_variance_ratio_)
-    n_95 = int(np.searchsorted(cumvar, 0.95)) + 1
+    n_95   = int(np.searchsorted(cumvar, 0.95)) + 1
     logger.info("PCA: %d componentes explican >=95%% de la varianza", n_95)
 
     return pd.DataFrame({
-        "Componente": range(1, n_comp + 1),
-        "Varianza_Explicada": pca.explained_variance_ratio_.round(4),
-        "Varianza_Acumulada": cumvar.round(4),
+        "Componente":          range(1, n_comp + 1),
+        "Varianza_Explicada":  pca.explained_variance_ratio_.round(4),
+        "Varianza_Acumulada":  cumvar.round(4),
     })
 
 
@@ -58,36 +36,29 @@ def run_kmeans_clustering(
     X_train: pd.DataFrame,
     params: dict,
 ) -> pd.DataFrame:
-    """
-    Clustering KMeans con método del codo y Silhouette Score.
+    # PCA previo reduce el espacio antes del clustering por dos razones:
+    # 1) Las distancias euclídeas en alta dimensión son menos discriminativas.
+    # 2) Reduce el costo computacional de KMeans (n_init=10 ejecuciones por k).
+    # Se evalúan k=2..k_max con dos criterios complementarios:
+    # - Inercia (método del codo): punto donde agregar k no reduce significativamente
+    #   la compacidad de los clusters.
+    # - Silhouette Score: mide cohesión interna vs. separación entre clusters.
+    #   Valor > 0.5 indica estructura bien definida; < 0.2 indica solapamiento.
+    rs       = params.get("random_state", 42)
+    k_max    = params.get("kmeans_k_max", 9)
+    pca_comp = params.get("pca_n_components", 15)
 
-    Evalúa k de 2 a k_max. El método del codo identifica el punto donde
-    la reducción de inercia se estabiliza (disminución marginal). El índice
-    Silhouette confirma la cohesión y separación de los clusters.
-    Un Silhouette Score máximo indica el k óptimo.
-
-    Args:
-        X_train: Features de entrenamiento (ya escaladas).
-        params: Diccionario params:modeling con random_state y kmeans_k_max.
-
-    Returns:
-        DataFrame con inercia y Silhouette Score para cada k.
-    """
-    rs = params.get("random_state", 42)
-    k_max = params.get("kmeans_k_max", 9)
-    pca_comps = params.get("pca_n_components", 15)
-
-    pca = PCA(n_components=min(pca_comps, X_train.shape[1]), random_state=rs)
+    pca       = PCA(n_components=min(pca_comp, X_train.shape[1]), random_state=rs)
     X_reduced = pca.fit_transform(X_train)
 
     rows = []
     for k in range(2, k_max + 1):
-        km = KMeans(n_clusters=k, random_state=rs, n_init=10)
+        km     = KMeans(n_clusters=k, random_state=rs, n_init=10)
         labels = km.fit_predict(X_reduced)
-        sil = silhouette_score(X_reduced, labels)
+        sil    = silhouette_score(X_reduced, labels)
         rows.append({
-            "k": k,
-            "Inertia": round(km.inertia_, 2),
+            "k":          k,
+            "Inertia":    round(km.inertia_, 2),
             "Silhouette": round(float(sil), 4),
         })
         logger.info("KMeans k=%d: inertia=%.0f, silhouette=%.4f", k, km.inertia_, sil)
@@ -99,31 +70,18 @@ def run_dbscan_clustering(
     X_train: pd.DataFrame,
     params: dict,
 ) -> pd.DataFrame:
-    """
-    Clustering DBSCAN con búsqueda de hiperparámetros eps/min_samples.
+    # DBSCAN no requiere especificar el número de clusters a priori y es
+    # robusto a outliers (los marca como ruido, clase -1). A diferencia de
+    # KMeans, puede detectar clusters de forma arbitraria.
+    # Se usa PCA con menos componentes que KMeans (dbscan_pca_components=5)
+    # porque DBSCAN es especialmente sensible a la dimensionalidad: con más
+    # de ~10 dimensiones los vecinos se vuelven equidistantes y eps pierde sentido.
+    # Se evalúan 5 combinaciones eps/min_samples porque no existe un método
+    # analítico directo para seleccionarlos (a diferencia del codo en KMeans).
+    rs       = params.get("random_state", 42)
+    pca_comp = params.get("dbscan_pca_components", 5)
 
-    DBSCAN no requiere especificar el número de clusters a priori y es
-    robusto a outliers (puntos marcados como ruido). El parámetro eps
-    (radio de vecindad) se selecciona mediante el K-Distance Plot:
-    se ordena la distancia al k-ésimo vecino más cercano y se busca
-    el 'codo' de la curva.
-
-    Se evalúan 5 combinaciones eps/min_samples sobre los datos reducidos
-    con PCA (componentes = pca_n_components) para reducir el costo
-    computacional del cálculo de distancias.
-
-    Args:
-        X_train: Features de entrenamiento (ya escaladas).
-        params: Diccionario params:modeling con random_state y dbscan_pca_components.
-
-    Returns:
-        DataFrame con número de clusters, puntos de ruido y Silhouette Score
-        para cada configuración eps/min_samples.
-    """
-    rs = params.get("random_state", 42)
-    pca_comps = params.get("dbscan_pca_components", 5)
-
-    pca = PCA(n_components=min(pca_comps, X_train.shape[1]), random_state=rs)
+    pca       = PCA(n_components=min(pca_comp, X_train.shape[1]), random_state=rs)
     X_reduced = pca.fit_transform(X_train)
 
     configs = [
@@ -136,17 +94,19 @@ def run_dbscan_clustering(
 
     rows = []
     for cfg in configs:
-        db = DBSCAN(eps=cfg["eps"], min_samples=cfg["min_samples"])
-        labels = db.fit_predict(X_reduced)
+        db        = DBSCAN(eps=cfg["eps"], min_samples=cfg["min_samples"])
+        labels    = db.fit_predict(X_reduced)
         n_clusters = len(set(labels)) - (1 if -1 in labels else 0)
-        n_noise = int((labels == -1).sum())
+        n_noise    = int((labels == -1).sum())
+        # Silhouette solo es calculable cuando hay al menos 2 clusters;
+        # si todos los puntos son ruido o un único cluster, retorna -1.
         sil = float(silhouette_score(X_reduced, labels)) if n_clusters > 1 else -1.0
         rows.append({
-            "eps": cfg["eps"],
+            "eps":         cfg["eps"],
             "min_samples": cfg["min_samples"],
-            "Clusters": n_clusters,
-            "Ruido": n_noise,
-            "Silhouette": round(sil, 4),
+            "Clusters":    n_clusters,
+            "Ruido":       n_noise,
+            "Silhouette":  round(sil, 4),
         })
         logger.info(
             "DBSCAN eps=%.1f min=%d: %d clusters, %d ruido, silhouette=%.4f",

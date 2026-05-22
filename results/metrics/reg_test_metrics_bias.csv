@@ -1,0 +1,7 @@
+Modelo,R2,MAE,RMSE
+LinearRegression,-0.002,12.1636,14.1324
+PolynomialRegression,-0.044,12.4028,14.4252
+DecisionTree,-1.087,16.6338,20.3958
+KNN,-0.2218,13.2139,15.6057
+RandomForest,-0.0244,12.2566,14.2896
+SVR,-0.0054,12.1852,14.1564

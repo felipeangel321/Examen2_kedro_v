@@ -1,0 +1,3 @@
+Modelo,Tipo_Busqueda,Mejor_Score_CV,Mejores_Params
+LogisticRegression,GridSearchCV,0.7412,"{'clf__C': 1.0, 'clf__max_iter': 500, 'clf__solver': 'lbfgs'}"
+DecisionTree,GridSearchCV,0.7396,"{'clf__criterion': 'entropy', 'clf__max_depth': None, 'clf__min_samples_split': 5}"

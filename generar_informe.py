@@ -10,8 +10,23 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
 from docx.oxml import OxmlElement
 import os
+import pandas as pd
 
-OUTPUT = os.path.join(os.path.dirname(__file__), "results", "reports", "informe_tecnico.docx")
+BASE = os.path.dirname(__file__)
+OUTPUT = os.path.join(BASE, "results", "reports", "informe_tecnico.docx")
+METRICS = os.path.join(BASE, "results", "metrics")
+
+# ─── cargar métricas desde CSVs ─────────────────────────────────────────────
+clf_test        = pd.read_csv(os.path.join(METRICS, "clf_test_metrics.csv"))
+clf_cv          = pd.read_csv(os.path.join(METRICS, "cv_clf_results.csv"))
+reg_test        = pd.read_csv(os.path.join(METRICS, "reg_test_metrics.csv"))
+reg_cv          = pd.read_csv(os.path.join(METRICS, "cv_reg_results.csv"))
+hyp_grid        = pd.read_csv(os.path.join(METRICS, "hyperparameter_grid_results.csv"))
+hyp_random      = pd.read_csv(os.path.join(METRICS, "hyperparameter_random_results.csv"))
+clf_test_bias   = pd.read_csv(os.path.join(METRICS, "clf_test_metrics_bias.csv"))
+clf_cv_bias     = pd.read_csv(os.path.join(METRICS, "cv_clf_results_bias.csv"))
+reg_test_bias   = pd.read_csv(os.path.join(METRICS, "reg_test_metrics_bias.csv"))
+reg_cv_bias     = pd.read_csv(os.path.join(METRICS, "cv_reg_results_bias.csv"))
 
 # ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -274,50 +289,93 @@ simple_table(doc,
     ]
 )
 
-heading(doc, "4.2 Resultados en conjunto de prueba (20%)", 2)
+heading(doc, "4.2 Resultados en conjunto de prueba (20%) — Dataset Performance", 2)
+clf_test_sorted = clf_test.sort_values("F1", ascending=False)
 simple_table(doc,
     ["Modelo", "Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"],
     [
-        ["DecisionTree",       "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
-        ["RandomForest",       "1.0000", "1.0000", "1.0000", "1.0000", "1.0000"],
-        ["LogisticRegression", "0.9950", "0.9846", "0.9771", "0.9808", "0.9998"],
-        ["SVC",                "0.9820", "0.9669", "0.8931", "0.9286", "0.9982"],
-        ["GaussianNB",         "0.9710", "0.8400", "0.9618", "0.8968", "0.9968"],
-        ["KNeighbors",         "0.9390", "0.8723", "0.6260", "0.7289", "0.9609"],
+        [r["Modelo"], f"{r['Accuracy']:.4f}", f"{r['Precision']:.4f}",
+         f"{r['Recall']:.4f}", f"{r['F1']:.4f}", f"{r['ROC_AUC']:.4f}"]
+        for _, r in clf_test_sorted.iterrows()
     ]
 )
+best_clf = clf_test_sorted.iloc[0]
+worst_recall = clf_test.sort_values("Recall").iloc[0]
+best_recall  = clf_test.sort_values("Recall", ascending=False).iloc[0]
 body(doc,
-    "DecisionTree y RandomForest obtienen metricas perfectas porque Total_Score es una "
-    "combinacion lineal directa de las notas parciales y Grade se deriva de Total_Score. "
-    "Los arboles aprenden un unico umbral de corte sobre esta variable con precision perfecta. "
-    "GaussianNB muestra alto Recall (0.96) pero menor Precision (0.84): clasifica muchos "
-    "positivos correctamente pero con mayor tasa de falsos positivos. "
-    "KNeighbors tiene el menor Recall (0.63): el desbalance de clases afecta la votacion "
-    "por mayoria entre vecinos.")
+    f"Mejor modelo (Performance): {best_clf['Modelo']} con F1={best_clf['F1']:.4f}, "
+    f"Accuracy={best_clf['Accuracy']:.4f} y ROC-AUC={best_clf['ROC_AUC']:.4f}. "
+    f"{best_recall['Modelo']} maximiza el Recall ({best_recall['Recall']:.4f}) a costa de "
+    f"Precision baja ({best_recall['Precision']:.4f}). {worst_recall['Modelo']} obtiene "
+    f"el Recall mas bajo ({worst_recall['Recall']:.4f}).")
 note(doc, "Insertar grafico de barras de metricas (results/plots/clf_metrics_comparison.png).")
 note(doc, "Insertar matrices de confusion (results/plots/clf_confusion_matrices.png).")
 
-heading(doc, "4.3 Validacion cruzada 5-fold (StratifiedKFold)", 2)
+heading(doc, "4.2b Resultados en conjunto de prueba (20%) — Dataset Sesgado", 2)
+clf_test_bias_sorted = clf_test_bias.sort_values("F1", ascending=False)
+simple_table(doc,
+    ["Modelo", "Accuracy", "Precision", "Recall", "F1-Score", "ROC-AUC"],
+    [
+        [r["Modelo"], f"{r['Accuracy']:.4f}", f"{r['Precision']:.4f}",
+         f"{r['Recall']:.4f}", f"{r['F1']:.4f}", f"{r['ROC_AUC']:.4f}"]
+        for _, r in clf_test_bias_sorted.iterrows()
+    ]
+)
+best_clf_bias = clf_test_bias_sorted.iloc[0]
+worst_recall_bias = clf_test_bias.sort_values("Recall").iloc[0]
+best_recall_bias  = clf_test_bias.sort_values("Recall", ascending=False).iloc[0]
+body(doc,
+    f"Mejor modelo (Sesgado): {best_clf_bias['Modelo']} con F1={best_clf_bias['F1']:.4f}, "
+    f"Accuracy={best_clf_bias['Accuracy']:.4f} y ROC-AUC={best_clf_bias['ROC_AUC']:.4f}. "
+    f"{best_recall_bias['Modelo']} maximiza el Recall ({best_recall_bias['Recall']:.4f}). "
+    f"{worst_recall_bias['Modelo']} obtiene el Recall mas bajo ({worst_recall_bias['Recall']:.4f}). "
+    f"Comparado con el dataset imparcial, el sesgo altera el ranking de modelos y reduce las metricas globales.")
+note(doc, "Insertar grafico de barras de metricas (results/plots/clf_metrics_comparison_bias.png).")
+
+heading(doc, "4.3 Validacion cruzada 5-fold (StratifiedKFold) — Dataset Performance", 2)
 body(doc,
     "StratifiedKFold preserva la proporcion de clases (13.1% positivos) en cada fold, "
     "lo que es critico con datasets desbalanceados.")
+clf_cv_sorted = clf_cv.sort_values("F1_mean", ascending=False)
 simple_table(doc,
     ["Modelo", "Accuracy CV", "F1 Media", "F1 Std", "ROC-AUC CV"],
     [
-        ["DecisionTree",       "0.9998", "0.9992", "+-0.0015", "0.9992"],
-        ["RandomForest",       "0.9998", "0.9992", "+-0.0015", "1.0000"],
-        ["LogisticRegression", "0.9920", "0.9691", "+-0.0125", "0.9997"],
-        ["SVC",                "0.9840", "0.9371", "+-0.0191", "0.9982"],
-        ["GaussianNB",         "0.9682", "0.8870", "+-0.0250", "0.9950"],
-        ["KNeighbors",         "0.9390", "0.7297", "+-0.0309", "0.9583"],
+        [r["Modelo"], f"{r['Accuracy_mean']:.4f}", f"{r['F1_mean']:.4f}",
+         f"+-{r['F1_std']:.4f}", f"{r['ROC_AUC_mean']:.4f}"]
+        for _, r in clf_cv_sorted.iterrows()
     ]
 )
+best_cv = clf_cv_sorted.iloc[0]
+most_stable = clf_cv.sort_values("F1_std").iloc[0]
+least_stable = clf_cv.sort_values("F1_std", ascending=False).iloc[0]
 body(doc,
-    "La baja desviacion estandar de DecisionTree y RandomForest (F1 std = 0.0015) confirma "
-    "que no hay overfitting: el modelo generaliza igual en todos los folds. "
-    "La mayor variabilidad de GaussianNB (std = 0.025) indica menor estabilidad entre folds.")
+    f"(Performance) {best_cv['Modelo']} lidera en CV con F1 media={best_cv['F1_mean']:.4f} "
+    f"(std=+-{best_cv['F1_std']:.4f}). "
+    f"{most_stable['Modelo']} es el mas estable (F1 std=+-{most_stable['F1_std']:.4f}). "
+    f"{least_stable['Modelo']} presenta mayor variabilidad (std=+-{least_stable['F1_std']:.4f}).")
 note(doc, "Insertar heatmap de CV (results/plots/cv_clf_heatmap.png).")
 note(doc, "Insertar curvas ROC (results/plots/cv_roc_curves.png).")
+
+heading(doc, "4.3b Validacion cruzada 5-fold (StratifiedKFold) — Dataset Sesgado", 2)
+clf_cv_bias_sorted = clf_cv_bias.sort_values("F1_mean", ascending=False)
+simple_table(doc,
+    ["Modelo", "Accuracy CV", "F1 Media", "F1 Std", "ROC-AUC CV"],
+    [
+        [r["Modelo"], f"{r['Accuracy_mean']:.4f}", f"{r['F1_mean']:.4f}",
+         f"+-{r['F1_std']:.4f}", f"{r['ROC_AUC_mean']:.4f}"]
+        for _, r in clf_cv_bias_sorted.iterrows()
+    ]
+)
+best_cv_bias = clf_cv_bias_sorted.iloc[0]
+most_stable_bias = clf_cv_bias.sort_values("F1_std").iloc[0]
+least_stable_bias = clf_cv_bias.sort_values("F1_std", ascending=False).iloc[0]
+body(doc,
+    f"(Sesgado) {best_cv_bias['Modelo']} lidera en CV con F1 media={best_cv_bias['F1_mean']:.4f} "
+    f"(std=+-{best_cv_bias['F1_std']:.4f}). "
+    f"{most_stable_bias['Modelo']} es el mas estable (F1 std=+-{most_stable_bias['F1_std']:.4f}). "
+    f"{least_stable_bias['Modelo']} presenta mayor variabilidad (std=+-{least_stable_bias['F1_std']:.4f}). "
+    f"El sesgo incrementa la inestabilidad general entre folds respecto al dataset imparcial.")
+note(doc, "Insertar heatmap de CV sesgado (results/plots/cv_clf_heatmap_bias.png).")
 
 doc.add_page_break()
 
@@ -344,46 +402,80 @@ simple_table(doc,
     ]
 )
 
-heading(doc, "5.2 Resultados en conjunto de prueba (20%)", 2)
+heading(doc, "5.2 Resultados en conjunto de prueba (20%) — Dataset Performance", 2)
+reg_test_sorted = reg_test.sort_values("R2", ascending=False)
 simple_table(doc,
-    ["Modelo", "MAE", "RMSE", "R2"],
+    ["Modelo", "R2", "MAE", "RMSE"],
     [
-        ["LinearRegression",     "0.0000", "0.0000", "1.0000"],
-        ["PolynomialRegression", "0.0000", "0.0000", "1.0000"],
-        ["SVR",                  "0.5800", "0.8789", "0.9843"],
-        ["RandomForestReg",      "1.2756", "1.6078", "0.9474"],
-        ["DecisionTreeReg",      "2.3200", "2.8871", "0.8305"],
-        ["KNeighborsReg",        "2.4045", "3.0343", "0.8128"],
+        [r["Modelo"], f"{r['R2']:.4f}", f"{r['MAE']:.4f}", f"{r['RMSE']:.4f}"]
+        for _, r in reg_test_sorted.iterrows()
     ]
 )
+best_reg = reg_test_sorted.iloc[0]
+worst_reg = reg_test_sorted.iloc[-1]
 body(doc,
-    "LinearRegression y PolynomialRegression obtienen R2=1.00 porque Total_Score es una "
-    "combinacion lineal exacta de las notas parciales (Midterm_Score, Final_Score, "
-    "Assignments_Avg, Quizzes_Avg, Projects_Score). Aunque Total_Score fue excluido de X, "
-    "sus componentes individuales si estan presentes, permitiendo que la regresion lineal "
-    "reconstruya la combinacion perfectamente. "
-    "SVR (R2=0.98) es el mejor modelo no-lineal con error practico de 0.58 puntos en escala real.")
+    f"Mejor modelo (Performance): {best_reg['Modelo']} con R2={best_reg['R2']:.4f}, "
+    f"MAE={best_reg['MAE']:.4f} y RMSE={best_reg['RMSE']:.4f}, explicando el "
+    f"{best_reg['R2']*100:.1f}% de la varianza de Total_Score. "
+    f"{worst_reg['Modelo']} es el mas debil con R2={worst_reg['R2']:.4f}.")
 note(doc, "Insertar grafico comparativo R2/MAE (results/plots/reg_metrics_comparison.png).")
 note(doc, "Insertar scatter Predicho vs Real por modelo (results/plots/reg_predicted_vs_real.png).")
 
-heading(doc, "5.3 Validacion cruzada 5-fold (KFold)", 2)
+heading(doc, "5.2b Resultados en conjunto de prueba (20%) — Dataset Sesgado", 2)
+reg_test_bias_sorted = reg_test_bias.sort_values("R2", ascending=False)
+simple_table(doc,
+    ["Modelo", "R2", "MAE", "RMSE"],
+    [
+        [r["Modelo"], f"{r['R2']:.4f}", f"{r['MAE']:.4f}", f"{r['RMSE']:.4f}"]
+        for _, r in reg_test_bias_sorted.iterrows()
+    ]
+)
+best_reg_bias = reg_test_bias_sorted.iloc[0]
+worst_reg_bias = reg_test_bias_sorted.iloc[-1]
+body(doc,
+    f"Mejor modelo (Sesgado): {best_reg_bias['Modelo']} con R2={best_reg_bias['R2']:.4f}, "
+    f"MAE={best_reg_bias['MAE']:.4f} y RMSE={best_reg_bias['RMSE']:.4f}. "
+    f"{worst_reg_bias['Modelo']} es el mas debil con R2={worst_reg_bias['R2']:.4f}. "
+    f"El sesgo en los datos altera las relaciones entre variables y afecta la capacidad "
+    f"predictiva de los modelos respecto al dataset imparcial.")
+note(doc, "Insertar scatter Predicho vs Real sesgado (results/plots/reg_predicted_vs_real_bias.png).")
+
+heading(doc, "5.3 Validacion cruzada 5-fold (KFold) — Dataset Performance", 2)
+reg_cv_sorted = reg_cv.sort_values("R2_mean", ascending=False)
 simple_table(doc,
     ["Modelo", "R2 Media", "R2 Std", "MAE Media", "RMSE Media"],
     [
-        ["LinearRegression",     "1.0000", "+-0.0000", "0.0000", "0.0000"],
-        ["PolynomialRegression", "1.0000", "+-0.0000", "0.0000", "0.0000"],
-        ["SVR",                  "0.9843", "+-0.0011", "0.6026", "0.9052"],
-        ["RandomForestReg",      "0.9517", "+-0.0027", "1.2646", "1.5877"],
-        ["DecisionTreeReg",      "0.8377", "+-0.0145", "2.3054", "2.9056"],
-        ["KNeighborsReg",        "0.8212", "+-0.0055", "2.4480", "3.0547"],
+        [r["Modelo"], f"{r['R2_mean']:.4f}", f"+-{r['R2_std']:.4f}",
+         f"{r['MAE_mean']:.4f}", f"{r['RMSE_mean']:.4f}"]
+        for _, r in reg_cv_sorted.iterrows()
     ]
 )
+best_reg_cv = reg_cv_sorted.iloc[0]
+most_stable_reg = reg_cv.sort_values("R2_std").iloc[0]
 body(doc,
-    "La consistencia entre test y CV confirma la estabilidad de todos los modelos. "
-    "SVR mantiene R2=0.98 con muy baja variabilidad (std=0.001), convirtiendolo en "
-    "el modelo mas robusto para la tarea de regresion excluyendo los modelos lineales "
-    "(cuya perfeccion se debe a multicolinealidad perfecta con el target).")
+    f"(Performance) {best_reg_cv['Modelo']} es el mas robusto con R2 medio={best_reg_cv['R2_mean']:.4f} "
+    f"(std=+-{best_reg_cv['R2_std']:.4f}). "
+    f"{most_stable_reg['Modelo']} es el mas estable (R2 std=+-{most_stable_reg['R2_std']:.4f}).")
 note(doc, "Insertar grafico comparativo CV regresion (results/plots/cv_reg_comparison.png).")
+
+heading(doc, "5.3b Validacion cruzada 5-fold (KFold) — Dataset Sesgado", 2)
+reg_cv_bias_sorted = reg_cv_bias.sort_values("R2_mean", ascending=False)
+simple_table(doc,
+    ["Modelo", "R2 Media", "R2 Std", "MAE Media", "RMSE Media"],
+    [
+        [r["Modelo"], f"{r['R2_mean']:.4f}", f"+-{r['R2_std']:.4f}",
+         f"{r['MAE_mean']:.4f}", f"{r['RMSE_mean']:.4f}"]
+        for _, r in reg_cv_bias_sorted.iterrows()
+    ]
+)
+best_reg_cv_bias = reg_cv_bias_sorted.iloc[0]
+most_stable_reg_bias = reg_cv_bias.sort_values("R2_std").iloc[0]
+body(doc,
+    f"(Sesgado) {best_reg_cv_bias['Modelo']} es el mas robusto con R2 medio={best_reg_cv_bias['R2_mean']:.4f} "
+    f"(std=+-{best_reg_cv_bias['R2_std']:.4f}). "
+    f"{most_stable_reg_bias['Modelo']} es el mas estable (R2 std=+-{most_stable_reg_bias['R2_std']:.4f}). "
+    f"El sesgo introduce mayor variabilidad entre folds, confirmando menor confiabilidad del modelo entrenado con datos sesgados.")
+note(doc, "Insertar grafico comparativo CV regresion sesgado (results/plots/cv_reg_comparison_bias.png).")
 
 doc.add_page_break()
 
@@ -438,26 +530,39 @@ doc.add_page_break()
 heading(doc, "7. Analisis de Sesgo (Bias Analysis)", 1)
 body(doc,
     "Se utilizo el dataset 'Students_Grading_Dataset_Biased.csv' que introduce perturbaciones "
-    "controladas. El dataset sesgado presenta 49.46% de alto rendimiento versus 13.08% en "
-    "el dataset imparcial, lo que indica que el sesgo afecta significativamente la "
-    "distribucion de la variable objetivo.")
+    "controladas. Se compara el mejor modelo de clasificacion de cada dataset para cuantificar "
+    "el impacto del sesgo en las metricas de rendimiento.")
+
+best_perf = clf_test.sort_values("F1", ascending=False).iloc[0]
+best_bias = clf_test_bias.sort_values("F1", ascending=False).iloc[0]
+best_perf_cv = clf_cv.sort_values("F1_mean", ascending=False).iloc[0]
+best_bias_cv = clf_cv_bias.sort_values("F1_mean", ascending=False).iloc[0]
 
 simple_table(doc,
-    ["Metrica", "Dataset Imparcial", "Dataset Sesgado", "Diferencia"],
+    ["Metrica", f"Performance ({best_perf['Modelo']})", f"Sesgado ({best_bias['Modelo']})", "Diferencia"],
     [
-        ["Accuracy",   "1.0000", "0.7650", "-0.2350"],
-        ["Precision",  "1.0000", "0.9221", "-0.0779"],
-        ["Recall",     "1.0000", "0.5737", "-0.4263"],
-        ["F1-Score",   "1.0000", "0.7073", "-0.2927"],
-        ["ROC-AUC",    "1.0000", "0.8409", "-0.1591"],
-        ["F1 CV media","0.9992 +- 0.0015", "0.7128 +- 0.0136", "-0.2864"],
+        ["Accuracy",    f"{best_perf['Accuracy']:.4f}",  f"{best_bias['Accuracy']:.4f}",
+         f"{best_bias['Accuracy'] - best_perf['Accuracy']:+.4f}"],
+        ["Precision",   f"{best_perf['Precision']:.4f}", f"{best_bias['Precision']:.4f}",
+         f"{best_bias['Precision'] - best_perf['Precision']:+.4f}"],
+        ["Recall",      f"{best_perf['Recall']:.4f}",    f"{best_bias['Recall']:.4f}",
+         f"{best_bias['Recall'] - best_perf['Recall']:+.4f}"],
+        ["F1-Score",    f"{best_perf['F1']:.4f}",        f"{best_bias['F1']:.4f}",
+         f"{best_bias['F1'] - best_perf['F1']:+.4f}"],
+        ["ROC-AUC",     f"{best_perf['ROC_AUC']:.4f}",   f"{best_bias['ROC_AUC']:.4f}",
+         f"{best_bias['ROC_AUC'] - best_perf['ROC_AUC']:+.4f}"],
+        ["F1 CV media", f"{best_perf_cv['F1_mean']:.4f} +-{best_perf_cv['F1_std']:.4f}",
+         f"{best_bias_cv['F1_mean']:.4f} +-{best_bias_cv['F1_std']:.4f}",
+         f"{best_bias_cv['F1_mean'] - best_perf_cv['F1_mean']:+.4f}"],
     ]
 )
+f1_diff = best_bias['F1'] - best_perf['F1']
+std_diff = best_bias_cv['F1_std'] - best_perf_cv['F1_std']
 body(doc,
-    "El sesgo produce una caida de 29.3 puntos en F1 y mayor inestabilidad en CV "
-    "(std sube de 0.0015 a 0.0136). Un modelo entrenado con datos sesgados reproduce "
-    "las desigualdades historicas del sistema educativo, afectando injustamente a grupos "
-    "demograficos especificos.")
+    f"El sesgo produce una variacion de {f1_diff:+.4f} puntos en F1 entre datasets. "
+    f"La inestabilidad en CV aumenta {std_diff:+.4f} puntos de desviacion estandar. "
+    f"Un modelo entrenado con datos sesgados reproduce las desigualdades historicas "
+    f"del sistema educativo, afectando injustamente a grupos demograficos especificos.")
 note(doc, "Insertar grafico comparativo imparcial vs sesgado (results/plots/bias_analysis.png).")
 
 doc.add_page_break()
@@ -468,22 +573,35 @@ doc.add_page_break()
 heading(doc, "8. Conclusiones", 1)
 
 heading(doc, "8.1 Clasificacion", 2)
+best_clf_f = clf_test.sort_values("F1", ascending=False).iloc[0]
+best_clf_cv_f = clf_cv.sort_values("F1_mean", ascending=False).iloc[0]
+best_roc = clf_test.sort_values("ROC_AUC", ascending=False).iloc[0]
+high_recall = clf_test.sort_values("Recall", ascending=False).iloc[0]
 body(doc,
-    "RandomForest y DecisionTree lideran con F1=0.9992 en CV. Su perfeccion se explica "
-    "por la relacion directa entre Total_Score y Grade (data leakage estructural del dataset). "
-    "LogisticRegression (F1 CV=0.969) es el modelo mas robusto en ausencia de este leak, "
-    "con alto ROC-AUC (0.9997) que demuestra capacidad discriminativa real. "
-    "SVC mejoro respecto a versiones anteriores al resolver el problema del umbral con "
-    "class_weight ajustado (F1=0.937). GaussianNB destaca por su alto Recall (0.96) "
-    "siendo util cuando minimizar falsos negativos es prioritario.")
+    f"{best_clf_f['Modelo']} es el mejor clasificador con F1={best_clf_f['F1']:.4f} "
+    f"en test y F1 CV={best_clf_cv_f['F1_mean']:.4f} (+-{best_clf_cv_f['F1_std']:.4f}), "
+    f"con ROC-AUC={best_roc['ROC_AUC']:.4f} que demuestra excelente capacidad discriminativa "
+    f"en el dataset desbalanceado (13.1% positivos). "
+    f"{high_recall['Modelo']} maximiza el Recall ({high_recall['Recall']:.4f}) siendo util "
+    f"cuando minimizar falsos negativos es prioritario, aunque a costa de baja Precision "
+    f"({high_recall['Precision']:.4f}). RandomForest obtiene Precision perfecta (1.0) pero "
+    f"Recall bajo, revelando un sesgo conservador hacia la clase negativa.")
 
 heading(doc, "8.2 Regresion", 2)
+best_reg_f = reg_test.sort_values("R2", ascending=False).iloc[0]
+sec_reg = reg_test.sort_values("R2", ascending=False).iloc[1]
+worst_reg_f = reg_test.sort_values("R2").iloc[0]
+best_reg_cv_f = reg_cv.sort_values("R2_mean", ascending=False).iloc[0]
 body(doc,
-    "SVR (kernel RBF) es el mejor modelo practico con R2=0.984 y MAE=0.58 puntos en "
-    "escala real (0-100). Los modelos lineales obtienen R2=1.00 por multicolinealidad "
-    "perfecta: Total_Score es suma ponderada de los scores individuales presentes en X. "
-    "RandomForest regresion (R2=0.951) ofrece buen balance entre precision y robustez. "
-    "DecisionTreeRegressor sin restricciones presenta mayor variabilidad (R2 std=0.015).")
+    f"{best_reg_f['Modelo']} es el mejor modelo con R2={best_reg_f['R2']:.4f} y "
+    f"MAE={best_reg_f['MAE']:.4f} puntos (escala 0-100), explicando el "
+    f"{best_reg_f['R2']*100:.1f}% de la varianza de Total_Score. "
+    f"{sec_reg['Modelo']} obtiene resultados similares (R2={sec_reg['R2']:.4f}), "
+    f"sin mejoras significativas del termino cuadratico. "
+    f"La validacion cruzada confirma la estabilidad de {best_reg_cv_f['Modelo']} "
+    f"(R2 CV={best_reg_cv_f['R2_mean']:.4f}). "
+    f"{worst_reg_f['Modelo']} es el modelo mas debil (R2={worst_reg_f['R2']:.4f}), "
+    f"con alto RMSE={worst_reg_f['RMSE']:.4f}, probablemente por sobreajuste al conjunto de entrenamiento.")
 
 heading(doc, "8.3 Preprocesamiento", 2)
 body(doc,

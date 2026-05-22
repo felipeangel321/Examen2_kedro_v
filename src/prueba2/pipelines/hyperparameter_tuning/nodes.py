@@ -1,18 +1,3 @@
-"""
-Pipeline de optimización de hiperparámetros.
-
-GridSearchCV (búsqueda exhaustiva) para modelos con espacio reducido:
-  - LogisticRegression: C × solver × max_iter  →  20 combinaciones
-  - DecisionTree:       max_depth × min_samples_split × criterion  →  24 combinaciones
-
-RandomizedSearchCV (muestreo aleatorio) para espacios grandes:
-  - RandomForest:       5 parámetros, 5+ valores c/u  →  40 iteraciones
-  - GradientBoosting:   5 parámetros, 4+ valores c/u  →  40 iteraciones
-
-Todos los estimadores se envuelven en sklearn Pipeline antes de la búsqueda.
-Los mejores estimadores se serializan en models/trained_models/.
-"""
-
 import logging
 import joblib
 from pathlib import Path
@@ -33,43 +18,40 @@ def run_grid_search(
     y_train: pd.DataFrame,
     params: dict,
 ) -> pd.DataFrame:
-    """
-    GridSearchCV exhaustivo para LogisticRegression y DecisionTree.
-
-    Justificación: ambos tienen espacios de búsqueda pequeños y bien definidos
-    (< 30 combinaciones cada uno), por lo que la búsqueda exhaustiva es viable
-    computacionalmente y garantiza encontrar la combinación óptima.
-    Métrica de optimización: F1 (apropiada para clases desbalanceadas).
-
-    Args:
-        X_train: Features de entrenamiento.
-        y_train: Etiquetas de clasificación (DataFrame 1 columna).
-        params: Diccionario params:modeling con random_state y cv_folds.
-
-    Returns:
-        DataFrame con modelo, tipo de búsqueda, mejor score CV y mejores parámetros.
-    """
+    # GridSearchCV prueba TODAS las combinaciones del espacio definido (fuerza bruta).
+    # Se aplica solo a LogisticRegression y DecisionTree porque sus espacios son
+    # pequeños (<30 combinaciones), haciendo la búsqueda exhaustiva computacionalmente
+    # viable. Para espacios grandes (RandomForest, GradientBoosting) se usa
+    # RandomizedSearchCV en run_random_search.
+    # Métrica de optimización: F1, no Accuracy, por el desbalance de clases (~13%).
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     y_tr = y_train.squeeze()
-    rs = params.get("random_state", 42)
-    cv = params.get("cv_folds", 5)
-    skf = StratifiedKFold(n_splits=cv, shuffle=True, random_state=rs)
+    rs   = params.get("random_state", 42)
+    cv   = params.get("cv_folds", 5)
+    # StratifiedKFold dentro del search para mantener la proporción de positivos
+    # en cada fold interno — misma razón que en el pipeline de evaluation.
+    skf  = StratifiedKFold(n_splits=cv, shuffle=True, random_state=rs)
 
     configs = {
         "LogisticRegression": {
             "pipeline": Pipeline([("clf", LogisticRegression(random_state=rs, max_iter=2000))]),
+            # C controla la fuerza de regularización L2 (inverso: C pequeño = más regularización).
+            # Se exploran 5 órdenes de magnitud para cubrir desde muy regularizado hasta casi libre.
+            # liblinear se agrega como solver alternativo para datasets pequeños y penalización L1/L2.
             "param_grid": {
-                "clf__C": [0.01, 0.1, 1.0, 10.0, 100.0],
-                "clf__solver": ["lbfgs", "liblinear"],
+                "clf__C":        [0.01, 0.1, 1.0, 10.0, 100.0],
+                "clf__solver":   ["lbfgs", "liblinear"],
                 "clf__max_iter": [500, 1000],
             },
         },
         "DecisionTree": {
             "pipeline": Pipeline([("clf", DecisionTreeClassifier(random_state=rs))]),
+            # max_depth controla el overfitting: sin límite el árbol memoriza el training set.
+            # None se incluye como opción para comparar árbol irrestricto vs. podado.
             "param_grid": {
-                "clf__max_depth": [5, 10, 15, None],
+                "clf__max_depth":        [5, 10, 15, None],
                 "clf__min_samples_split": [2, 5, 10],
-                "clf__criterion": ["gini", "entropy"],
+                "clf__criterion":        ["gini", "entropy"],
             },
         },
     }
@@ -82,15 +64,15 @@ def run_grid_search(
             scoring="f1",
             cv=skf,
             n_jobs=-1,
-            refit=True,
+            refit=True,   # re-entrena el mejor modelo con todo el training set
             verbose=0,
         )
         gs.fit(X_train, y_tr)
         rows.append({
-            "Modelo": name,
-            "Tipo_Busqueda": "GridSearchCV",
-            "Mejor_Score_CV": round(gs.best_score_, 4),
-            "Mejores_Params": str(gs.best_params_),
+            "Modelo":          name,
+            "Tipo_Busqueda":   "GridSearchCV",
+            "Mejor_Score_CV":  round(gs.best_score_, 4),
+            "Mejores_Params":  str(gs.best_params_),
         })
         path = MODELS_DIR / f"{name.lower()}_gs_tuned.joblib"
         joblib.dump(gs.best_estimator_, path)
@@ -104,48 +86,43 @@ def run_random_search(
     y_train: pd.DataFrame,
     params: dict,
 ) -> pd.DataFrame:
-    """
-    RandomizedSearchCV para RandomForest y GradientBoosting.
-
-    Justificación: ambos tienen espacios de búsqueda grandes (>1000 combinaciones),
-    donde GridSearch sería computacionalmente prohibitivo. RandomizedSearch con
-    n_iter=40 muestrea el espacio eficientemente y converge a buenos hiperparámetros
-    con una fracción del costo computacional.
-    Métrica de optimización: F1.
-
-    Args:
-        X_train: Features de entrenamiento.
-        y_train: Etiquetas de clasificación (DataFrame 1 columna).
-        params: Diccionario params:modeling con random_state, cv_folds, rs_n_iter.
-
-    Returns:
-        DataFrame con modelo, tipo de búsqueda, mejor score CV y mejores parámetros.
-    """
+    # RandomizedSearchCV muestrea aleatoriamente n_iter=40 combinaciones del espacio.
+    # Se aplica a RandomForest y GradientBoosting porque tienen espacios > 1000
+    # combinaciones — GridSearch sería prohibitivo en tiempo de cómputo.
+    # Con 40 iteraciones se cubre eficientemente el espacio y se converge a buenos
+    # hiperparámetros sin garantizar el óptimo global.
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
-    y_tr = y_train.squeeze()
-    rs = params.get("random_state", 42)
-    cv = params.get("cv_folds", 5)
+    y_tr   = y_train.squeeze()
+    rs     = params.get("random_state", 42)
+    cv     = params.get("cv_folds", 5)
     n_iter = params.get("rs_n_iter", 40)
-    skf = StratifiedKFold(n_splits=cv, shuffle=True, random_state=rs)
+    skf    = StratifiedKFold(n_splits=cv, shuffle=True, random_state=rs)
 
     configs = {
         "RandomForest": {
             "pipeline": Pipeline([("clf", RandomForestClassifier(random_state=rs, n_jobs=-1))]),
             "param_dist": {
-                "clf__n_estimators": [50, 100, 200, 300, 500],
-                "clf__max_depth": [5, 10, 15, 20, None],
+                "clf__n_estimators":      [50, 100, 200, 300, 500],
+                "clf__max_depth":         [5, 10, 15, 20, None],
                 "clf__min_samples_split": [2, 5, 10],
-                "clf__min_samples_leaf": [1, 2, 4],
-                "clf__max_features": ["sqrt", "log2"],
+                "clf__min_samples_leaf":  [1, 2, 4],
+                # sqrt y log2 son las opciones estándar para clasificación;
+                # reducen la correlación entre árboles del ensemble.
+                "clf__max_features":      ["sqrt", "log2"],
             },
         },
+        # GradientBoosting se agrega como alternativa a RandomForest porque
+        # entrena los árboles secuencialmente (corrigiendo errores anteriores)
+        # en lugar de en paralelo, lo que puede capturar patrones más complejos.
         "GradientBoosting": {
             "pipeline": Pipeline([("clf", GradientBoostingClassifier(random_state=rs))]),
             "param_dist": {
-                "clf__n_estimators": [50, 100, 200, 300],
-                "clf__learning_rate": [0.01, 0.05, 0.1, 0.2],
-                "clf__max_depth": [3, 5, 7],
-                "clf__subsample": [0.7, 0.8, 0.9, 1.0],
+                "clf__n_estimators":      [50, 100, 200, 300],
+                "clf__learning_rate":     [0.01, 0.05, 0.1, 0.2],
+                "clf__max_depth":         [3, 5, 7],
+                # subsample < 1 introduce estocasticidad (Stochastic GB), reduciendo
+                # el overfitting al entrenar cada árbol sobre una submuestra aleatoria.
+                "clf__subsample":         [0.7, 0.8, 0.9, 1.0],
                 "clf__min_samples_split": [2, 5, 10],
             },
         },
@@ -166,8 +143,8 @@ def run_random_search(
         )
         rs_search.fit(X_train, y_tr)
         rows.append({
-            "Modelo": name,
-            "Tipo_Busqueda": "RandomizedSearchCV",
+            "Modelo":         name,
+            "Tipo_Busqueda":  "RandomizedSearchCV",
             "Mejor_Score_CV": round(rs_search.best_score_, 4),
             "Mejores_Params": str(rs_search.best_params_),
         })

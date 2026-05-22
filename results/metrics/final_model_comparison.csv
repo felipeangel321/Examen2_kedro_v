@@ -1,9 +1,0 @@
-modelo,f1,accuracy
-decision_tree (baseline),1.0,1.0
-random_forest (baseline),1.0,1.0
-gradient_boosting (baseline),1.0,1.0
-decision_tree (tuned),1.0,1.0
-gradient_boosting (tuned),1.0,1.0
-random_forest (tuned),1.0,1.0
-logistic_regression (baseline),0.9808,0.995
-logistic_regression (tuned),0.9773,0.994

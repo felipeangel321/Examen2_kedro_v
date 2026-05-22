@@ -1,0 +1,3 @@
+Modelo,Tipo_Busqueda,Mejor_Score_CV,Mejores_Params
+RandomForest,RandomizedSearchCV,0.6703,"{'clf__n_estimators': 100, 'clf__min_samples_split': 2, 'clf__min_samples_leaf': 2, 'clf__max_features': 'sqrt', 'clf__max_depth': 20}"
+GradientBoosting,RandomizedSearchCV,0.8759,"{'clf__subsample': 0.7, 'clf__n_estimators': 300, 'clf__min_samples_split': 10, 'clf__max_depth': 5, 'clf__learning_rate': 0.1}"
